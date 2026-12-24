@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FrameScrub.Core/FrameScrub.Core.csproj" />
+    <Project Path="src/FrameScrub.Theme/FrameScrub.Theme.csproj" />
+    <Project Path="src/FrameScrub.Media/FrameScrub.Media.csproj" />
+    <Project Path="src/FrameScrub.Control/FrameScrub.Control.csproj" />
+    <Project Path="src/FrameScrub.App/FrameScrub.App.csproj" />
+    <Project Path="src/FrameScrub.Cli/FrameScrub.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FrameScrub.Core.Tests/FrameScrub.Core.Tests.csproj" />
+    <Project Path="tests/FrameScrub.App.Tests/FrameScrub.App.Tests.csproj" />
+  </Folder>
+</Solution>

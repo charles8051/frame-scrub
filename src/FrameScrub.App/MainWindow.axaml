@@ -1,0 +1,267 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ff="clr-namespace:FrameFlow.Avalonia;assembly=FrameFlow.Avalonia"
+        xmlns:local="clr-namespace:FrameScrub.App"
+        x:Class="FrameScrub.App.MainWindow"
+        Title="frame-scrub"
+        Width="1920" Height="1080"
+        MinWidth="1024" MinHeight="640"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaTitleBarHeightHint="36">
+  <!-- Compact frame-scrub shell: title bar, toolbar, video stage + timeline, floating inspector card, status bar. -->
+  <Grid RowDefinitions="36,42,*,26">
+
+    <!-- Title bar -->
+    <Border Grid.Row="0" Background="{DynamicResource SurfaceTitleBar}">
+      <Grid ColumnDefinitions="Auto,*,140">
+        <Menu Grid.Column="0" Margin="12,0,0,0" VerticalAlignment="Center">
+          <MenuItem Header="File">
+            <MenuItem Header="Open Video..." x:Name="MenuOpen" />
+            <Separator />
+            <MenuItem Header="Exit" x:Name="MenuExit" />
+          </MenuItem>
+          <MenuItem Header="Playback">
+            <MenuItem Header="Play / Pause (Space)" x:Name="MenuPlayPause" />
+            <MenuItem Header="Step Back 1 Frame (Left / ,)" x:Name="MenuStepBack" />
+            <MenuItem Header="Step Forward 1 Frame (Right / .)" x:Name="MenuStepFwd" />
+            <Separator />
+            <MenuItem Header="Toggle Mute (M)" x:Name="MenuMute" />
+          </MenuItem>
+          <MenuItem Header="Range">
+            <MenuItem Header="Set In (I)" x:Name="MenuSetIn" />
+            <MenuItem Header="Set Out (O)" x:Name="MenuSetOut" />
+            <MenuItem Header="Clear Range" x:Name="MenuClearRange" />
+          </MenuItem>
+          <MenuItem Header="Export">
+            <MenuItem Header="Snapshot (S)" x:Name="MenuSnapshot" />
+            <MenuItem Header="Sample Sequence..." x:Name="MenuSequence" />
+            <MenuItem Header="Contact Sheet (G)" x:Name="MenuContactSheet" />
+          </MenuItem>
+          <MenuItem Header="View">
+            <MenuItem Header="Toggle Crop Mode (C)" x:Name="MenuCropMode" />
+            <MenuItem Header="Toggle Light / Dark Theme" x:Name="MenuTheme" />
+          </MenuItem>
+        </Menu>
+        <TextBlock Grid.Column="1" x:Name="TitleText" Text="frame-scrub"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Classes="label" />
+      </Grid>
+    </Border>
+
+    <!-- Toolbar -->
+    <Border Grid.Row="1" Background="{DynamicResource SurfaceToolbar}"
+            BorderBrush="{DynamicResource LineHairline}" BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,0">
+        <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+          <Button x:Name="BtnOpen" Content="Open" />
+          <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource LineHairline}" />
+          <Button x:Name="BtnStepBack10" Content="-10f" Width="46" Padding="0" />
+          <Button x:Name="BtnStepBack1" Content="-1f" Width="40" Padding="0" />
+          <Button x:Name="BtnPlayPause" Classes="primary" Content="Play" Width="64" Padding="0" />
+          <Button x:Name="BtnStepFwd1" Content="+1f" Width="40" Padding="0" />
+          <Button x:Name="BtnStepFwd10" Content="+10f" Width="46" Padding="0" />
+          <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource LineHairline}" />
+          <Button x:Name="BtnSetIn" Content="In" Width="40" Padding="0" />
+          <Button x:Name="BtnSetOut" Content="Out" Width="44" Padding="0" />
+          <Button x:Name="BtnClearRange" Classes="flat" Content="Clear" />
+          <Border Width="1" Height="20" Margin="6,0" Background="{DynamicResource LineHairline}" />
+          <ToggleButton x:Name="BtnCropMode" Content="Crop" />
+          <ToggleButton x:Name="BtnMute" Content="Mute" />
+        </StackPanel>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button x:Name="BtnSnapshot" Content="Snapshot" />
+          <Button x:Name="BtnSheet" Content="Sheet" />
+          <Border Width="1" Height="20" Margin="4,0" Background="{DynamicResource LineHairline}" />
+          <ToggleButton x:Name="BtnTheme" Content="Light" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Body: Video stage + floating inspector card -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,380" Margin="8" ColumnSpacing="8">
+
+      <!-- Video stage + timeline -->
+      <Grid Grid.Column="0" RowDefinitions="*,Auto" RowSpacing="8">
+        <Border Grid.Row="0" Background="{DynamicResource SurfaceViewport}" CornerRadius="8"
+                BorderBrush="{DynamicResource LineHairline}" BorderThickness="1" ClipToBounds="True">
+          <Panel>
+            <ff:FrameFlowVideoView x:Name="VideoView" />
+            <local:CropOverlay x:Name="CropOverlayControl" />
+            <StackPanel x:Name="EmptyPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+              <TextBlock Text="No video loaded" Classes="title" HorizontalAlignment="Center"
+                         Foreground="{DynamicResource TextMuted}" />
+              <Button x:Name="BtnEmptyOpen" Classes="primary" Content="Open Video..." HorizontalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+        </Border>
+
+        <!-- Timeline card -->
+        <Border Grid.Row="1" Classes="card" Padding="12,8">
+          <Grid RowDefinitions="Auto,24" RowSpacing="4">
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <TextBlock x:Name="TimecodeText" Text="00:00:00.000" Classes="mono"
+                           Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold" />
+                <TextBlock x:Name="FrameIndexText" Text="f0" Classes="mono"
+                           Foreground="{DynamicResource TextMuted}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16">
+                <TextBlock x:Name="RangeSummaryText" Text="Range: full" Classes="caption" />
+                <TextBlock x:Name="DurationText" Text="00:00:00.000" Classes="mono"
+                           Foreground="{DynamicResource TextMuted}" />
+              </StackPanel>
+            </Grid>
+            <local:TimelineBar Grid.Row="1" x:Name="TimelineControl" />
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Right dock: Floating inspector card -->
+      <Border Classes="card" Grid.Column="1">
+        <Grid RowDefinitions="Auto,*">
+          <Grid Grid.Row="0" Margin="12,12,12,8" ColumnDefinitions="*,Auto">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Inspector" Classes="caption" />
+              <TextBlock x:Name="FileNameText" Text="No source" Classes="title" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Border Grid.Column="1" Classes="chip accent" VerticalAlignment="Top">
+              <TextBlock x:Name="OutputSizeChip" Text="--" Classes="caption" />
+            </Border>
+          </Grid>
+
+          <ScrollViewer Grid.Row="1">
+            <StackPanel>
+              <Border Classes="hairline" />
+              <Expander Header="Video" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24,6,24">
+                  <TextBlock Text="Resolution" Classes="label" />
+                  <TextBlock Grid.Column="2" x:Name="InfoResolution" Text="--" Classes="mono" />
+                  <TextBlock Grid.Row="2" Text="Frame rate" Classes="label" />
+                  <TextBlock Grid.Row="2" Grid.Column="2" x:Name="InfoFps" Text="--" Classes="mono" />
+                  <TextBlock Grid.Row="4" Text="Codec" Classes="label" />
+                  <TextBlock Grid.Row="4" Grid.Column="2" x:Name="InfoCodec" Text="--" Classes="mono" />
+                  <TextBlock Grid.Row="6" Text="Audio" Classes="label" />
+                  <TextBlock Grid.Row="6" Grid.Column="2" x:Name="InfoAudio" Text="--" Classes="mono" />
+                </Grid>
+              </Expander>
+
+              <Border Classes="hairline" />
+              <Expander Header="Range" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24">
+                  <TextBlock Text="In point" Classes="label" />
+                  <TextBox Grid.Column="2" x:Name="RangeInBox" PlaceholderText="00:00:00.000" />
+                  <TextBlock Grid.Row="2" Text="Out point" Classes="label" />
+                  <TextBox Grid.Row="2" Grid.Column="2" x:Name="RangeOutBox" PlaceholderText="end" />
+                  <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnApplyRange" Content="Apply" />
+                    <Button x:Name="BtnResetRange" Content="Clear" />
+                  </StackPanel>
+                </Grid>
+              </Expander>
+
+              <Border Classes="hairline" />
+              <Expander Header="Sampling" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24,6,24,6,24">
+                  <TextBlock Text="Mode" Classes="label" />
+                  <ComboBox Grid.Column="2" x:Name="SamplingModeCombo" SelectedIndex="0" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="FPS" />
+                    <ComboBoxItem Content="Interval (ms)" />
+                    <ComboBoxItem Content="Every N frames" />
+                    <ComboBoxItem Content="Count" />
+                  </ComboBox>
+                  <TextBlock Grid.Row="2" Text="Value" Classes="label" />
+                  <TextBox Grid.Row="2" Grid.Column="2" x:Name="SamplingValueBox" Text="1.0" />
+                  <TextBlock Grid.Row="4" Text="Sheet cols" Classes="label" />
+                  <TextBox Grid.Row="4" Grid.Column="2" x:Name="SheetColsBox" Text="4" />
+                  <TextBlock Grid.Row="6" Text="Tile width" Classes="label" />
+                  <TextBox Grid.Row="6" Grid.Column="2" x:Name="SheetTileWidthBox" Text="320" />
+                  <TextBlock Grid.Row="8" Text="Labels" Classes="label" />
+                  <CheckBox Grid.Row="8" Grid.Column="2" x:Name="ChkBurnTimestamps" Content="Burn timestamps" IsChecked="True" />
+                </Grid>
+              </Expander>
+
+              <Border Classes="hairline" />
+              <Expander Header="Crop" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24,6,24">
+                  <TextBlock Text="X / Y" Classes="label" />
+                  <Grid Grid.Column="2" ColumnDefinitions="*,6,*">
+                    <TextBox Grid.Column="0" x:Name="CropXBox" PlaceholderText="X" />
+                    <TextBox Grid.Column="2" x:Name="CropYBox" PlaceholderText="Y" />
+                  </Grid>
+                  <TextBlock Grid.Row="2" Text="W / H" Classes="label" />
+                  <Grid Grid.Row="2" Grid.Column="2" ColumnDefinitions="*,6,*">
+                    <TextBox Grid.Column="0" x:Name="CropWBox" PlaceholderText="W" />
+                    <TextBox Grid.Column="2" x:Name="CropHBox" PlaceholderText="H" />
+                  </Grid>
+                  <TextBlock Grid.Row="4" Text="Presets" Classes="label" />
+                  <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnCropCenter50" Content="50%" Padding="8,0" />
+                    <Button x:Name="BtnCropCenter75" Content="75%" Padding="8,0" />
+                    <Button x:Name="BtnCropClear" Content="Clear" Padding="8,0" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="6" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnApplyCrop" Content="Apply" />
+                  </StackPanel>
+                </Grid>
+              </Expander>
+
+              <Border Classes="hairline" />
+              <Expander Header="Downsample" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24">
+                  <TextBlock Text="Scale" Classes="label" />
+                  <TextBox Grid.Column="2" x:Name="ScaleBox" PlaceholderText="0.5 (optional)" />
+                  <TextBlock Grid.Row="2" Text="Max W / H" Classes="label" />
+                  <Grid Grid.Row="2" Grid.Column="2" ColumnDefinitions="*,6,*">
+                    <TextBox Grid.Column="0" x:Name="MaxWBox" PlaceholderText="Max W" />
+                    <TextBox Grid.Column="2" x:Name="MaxHBox" PlaceholderText="Max H" />
+                  </Grid>
+                  <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnApplyDownsample" Content="Apply" />
+                    <Button x:Name="BtnClearDownsample" Content="Clear" />
+                  </StackPanel>
+                </Grid>
+              </Expander>
+
+              <Border Classes="hairline" />
+              <Expander Header="Export" IsExpanded="True">
+                <Grid ColumnDefinitions="96,8,*" RowDefinitions="24,6,24,6,24">
+                  <TextBlock Text="Format" Classes="label" />
+                  <ComboBox Grid.Column="2" x:Name="ExportFormatCombo" SelectedIndex="0" HorizontalAlignment="Stretch">
+                    <ComboBoxItem Content="PNG" />
+                    <ComboBoxItem Content="JPEG" />
+                  </ComboBox>
+                  <TextBlock Grid.Row="2" Text="Actions" Classes="label" />
+                  <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnExportSnapshot" Classes="primary" Content="Snapshot" />
+                    <Button x:Name="BtnExportSheet" Content="Sheet" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="4" Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button x:Name="BtnExportSequence" Content="Sample Sequence" />
+                  </StackPanel>
+                </Grid>
+              </Expander>
+            </StackPanel>
+          </ScrollViewer>
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Status bar -->
+    <Border Grid.Row="3" Classes="chrome" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto" Margin="12,0">
+        <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+          <Border x:Name="StateChip" Classes="chip">
+            <TextBlock x:Name="StateText" Text="EMPTY" Classes="caption" />
+          </Border>
+          <TextBlock x:Name="StatusText" Text="No video loaded" Classes="caption" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="18" VerticalAlignment="Center">
+          <TextBlock x:Name="CropStatusText" Text="Crop: none" Classes="caption" />
+          <TextBlock x:Name="DownsampleStatusText" Text="Scale: 1.0x" Classes="caption" />
+          <TextBlock x:Name="LiveControlText" Text="IPC" Classes="caption"
+                     Foreground="{DynamicResource StatusGood}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

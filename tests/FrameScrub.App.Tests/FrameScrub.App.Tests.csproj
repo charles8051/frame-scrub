@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FrameScrub.Core\FrameScrub.Core.csproj" />
+    <ProjectReference Include="..\..\src\FrameScrub.Theme\FrameScrub.Theme.csproj" />
+    <ProjectReference Include="..\..\src\FrameScrub.Media\FrameScrub.Media.csproj" />
+    <ProjectReference Include="..\..\src\FrameScrub.Control\FrameScrub.Control.csproj" />
+    <ProjectReference Include="..\..\src\FrameScrub.App\FrameScrub.App.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Headless.XUnit" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="FrameFlow.Encoding" />
+    <PackageReference Include="FrameFlow.Native.Runtime" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+</Project>

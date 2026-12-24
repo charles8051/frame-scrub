@@ -1,0 +1,384 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Compact desktop theme for frame-scrub.
+    Include once in App.axaml:
+      <StyleInclude Source="avares://FrameScrub.Theme/Theme.axaml" />
+    All colour literals live exclusively in Tokens.axaml.
+  -->
+  <FluentTheme />
+
+  <Styles.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ResourceInclude Source="avares://FrameScrub.Theme/Tokens.axaml" />
+      </ResourceDictionary.MergedDictionaries>
+
+      <ControlTheme x:Key="{x:Type CheckBox}" TargetType="CheckBox">
+        <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+        <Setter Property="Padding" Value="7,0,0,0" />
+        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <Border Background="{TemplateBinding Background}">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="box" Width="16" Height="16" CornerRadius="3" BorderThickness="1"
+                        Background="{DynamicResource SurfaceField}" BorderBrush="{DynamicResource LineEdge}">
+                  <Panel>
+                    <Path x:Name="glyph" Data="M3,8 L6.5,11.5 L13,4.5" Stroke="{DynamicResource TextOnAccent}"
+                          StrokeThickness="1.8" StrokeLineCap="Round" StrokeJoin="Round" Stretch="Uniform"
+                          Margin="3" IsVisible="False" />
+                    <Rectangle x:Name="dash" Width="8" Height="2" RadiusX="1" RadiusY="1"
+                               Fill="{DynamicResource TextOnAccent}" HorizontalAlignment="Center"
+                               VerticalAlignment="Center" IsVisible="False" />
+                  </Panel>
+                </Border>
+                <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  Padding="{TemplateBinding Padding}" VerticalAlignment="Center"
+                                  RecognizesAccessKey="True" />
+              </StackPanel>
+            </Border>
+          </ControlTemplate>
+        </Setter>
+        <Style Selector="^:pointerover /template/ Border#box">
+          <Setter Property="BorderBrush" Value="{DynamicResource TextDim}" />
+        </Style>
+        <Style Selector="^:checked /template/ Border#box">
+          <Setter Property="Background" Value="{DynamicResource AccentDefault}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+        </Style>
+        <Style Selector="^:indeterminate /template/ Border#box">
+          <Setter Property="Background" Value="{DynamicResource AccentDefault}" />
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+        </Style>
+        <Style Selector="^:indeterminate /template/ Rectangle#dash">
+          <Setter Property="IsVisible" Value="True" />
+        </Style>
+        <Style Selector="^:checked /template/ Path#glyph">
+          <Setter Property="IsVisible" Value="True" />
+        </Style>
+      </ControlTheme>
+
+      <ControlTheme x:Key="{x:Type Expander}" TargetType="Expander">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Padding" Value="12,0,12,8" />
+        <Setter Property="Template">
+          <ControlTemplate>
+            <StackPanel>
+              <ToggleButton x:Name="ExpanderHeader" Height="30" Padding="12,0" CornerRadius="0"
+                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                            Background="Transparent" BorderThickness="0"
+                            Foreground="{DynamicResource TextPrimary}" FontWeight="SemiBold"
+                            IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                            Content="{TemplateBinding Header}">
+                <ToggleButton.Template>
+                  <ControlTemplate>
+                    <Border x:Name="bg" Background="Transparent" Padding="{TemplateBinding Padding}">
+                      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                        <Path x:Name="chevron" Data="M2,4 L6,8 L10,4" Stroke="{DynamicResource TextMuted}"
+                              StrokeThickness="1.4" StrokeLineCap="Round" StrokeJoin="Round" Width="12" Height="12"
+                              Margin="0,1,0,0" Stretch="Uniform" RenderTransformOrigin="50%,50%"
+                              VerticalAlignment="Center" />
+                        <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Border>
+                  </ControlTemplate>
+                </ToggleButton.Template>
+                <ToggleButton.Styles>
+                  <Style Selector="ToggleButton:not(:checked) /template/ Path#chevron">
+                    <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+                  </Style>
+                  <Style Selector="ToggleButton:pointerover /template/ Border#bg">
+                    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+                  </Style>
+                </ToggleButton.Styles>
+              </ToggleButton>
+              <Border IsVisible="{TemplateBinding IsExpanded}" Padding="{TemplateBinding Padding}">
+                <ContentPresenter Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}" />
+              </Border>
+            </StackPanel>
+          </ControlTemplate>
+        </Setter>
+      </ControlTheme>
+    </ResourceDictionary>
+  </Styles.Resources>
+
+  <!-- Window defaults -->
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{DynamicResource UiFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBase}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceWorkspace}" />
+  </Style>
+
+  <!-- Text roles -->
+  <Style Selector="TextBlock.label">
+    <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.dim">
+    <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.caption">
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeTitle}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBlock.section">
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.mono">
+    <Setter Property="FontFamily" Value="{DynamicResource MonoFont}" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+
+  <!-- Surfaces -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{DynamicResource SurfacePanel}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineHairline}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusCard}" />
+    <Setter Property="ClipToBounds" Value="True" />
+    <Setter Property="BoxShadow" Value="{DynamicResource CardShadow}" />
+  </Style>
+  <Style Selector="Border.chrome">
+    <Setter Property="Background" Value="{DynamicResource SurfaceChrome}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineHairline}" />
+  </Style>
+  <Style Selector="Border.hairline">
+    <Setter Property="Height" Value="1" />
+    <Setter Property="Background" Value="{DynamicResource LineHairline}" />
+  </Style>
+
+  <!-- Button -->
+  <Style Selector="Button">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeBase}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LineHairline}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextDim}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="Button.primary">
+    <Setter Property="Background" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnAccent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentOnSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextOnAccent}" />
+  </Style>
+  <Style Selector="Button.flat">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+  </Style>
+  <Style Selector="Button.flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+
+  <!-- Segmented toggle -->
+  <Style Selector="ToggleButton.segment">
+    <Setter Property="MinHeight" Value="18" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="CornerRadius" Value="2" />
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton.segment:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="ToggleButton.segment:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentOnSoft}" />
+    <Setter Property="BorderThickness" Value="0" />
+  </Style>
+
+  <!-- Plain toggle button -->
+  <Style Selector="ToggleButton:not(.segment)">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="ToggleButton:not(.segment):checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentOnSoft}" />
+  </Style>
+  <Style Selector="ToggleButton:not(.segment):pointerover:not(:checked) /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource LineHairline}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextDim}" />
+  </Style>
+
+  <!-- TextBox -->
+  <Style Selector="TextBox">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="CaretBrush" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="SelectionBrush" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="SelectionForegroundBrush" Value="{DynamicResource AccentOnSoft}" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBox /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+  </Style>
+  <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextDim}" />
+  </Style>
+  <Style Selector="TextBox:focus /template/ Border#PART_BorderElement">
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="TextBox /template/ TextBlock#PART_Watermark">
+    <Setter Property="Foreground" Value="{DynamicResource TextDim}" />
+  </Style>
+
+  <!-- ComboBox -->
+  <Style Selector="ComboBox">
+    <Setter Property="MinHeight" Value="{DynamicResource RowHeight}" />
+    <Setter Property="Padding" Value="8,0,0,0" />
+    <Setter Property="CornerRadius" Value="{DynamicResource RadiusControl}" />
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="ComboBox:pointerover /template/ Border#Background">
+    <Setter Property="Background" Value="{DynamicResource SurfaceField}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource TextDim}" />
+  </Style>
+  <Style Selector="ComboBox:focus-within /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentDefault}" />
+  </Style>
+  <Style Selector="ComboBoxItem">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="8,0" />
+    <Setter Property="CornerRadius" Value="3" />
+  </Style>
+  <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+  </Style>
+  <Style Selector="ComboBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentOnSoft}" />
+  </Style>
+
+  <!-- Menu -->
+  <Style Selector="Menu">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="MenuItem">
+    <Setter Property="MinHeight" Value="24" />
+    <Setter Property="Padding" Value="9,0" />
+    <Setter Property="CornerRadius" Value="3" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+  </Style>
+  <Style Selector="MenuItem:selected /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+  </Style>
+  <Style Selector="MenuItem /template/ Popup Border">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="CornerRadius" Value="4" />
+  </Style>
+
+  <!-- ScrollBar -->
+  <Style Selector="ScrollBar">
+    <Setter Property="AllowAutoHide" Value="True" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Border">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="ScrollBar /template/ Thumb">
+    <Setter Property="Background" Value="{DynamicResource LineEdge}" />
+  </Style>
+
+  <!-- ToolTip -->
+  <Style Selector="ToolTip">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="FontSize" Value="{DynamicResource FontSizeCaption}" />
+  </Style>
+
+  <!-- Disabled states -->
+  <Style Selector="Button:disabled, TextBox:disabled, ComboBox:disabled, CheckBox:disabled, ToggleButton:disabled, MenuItem:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- Chips -->
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="{DynamicResource SurfaceEditorGroup}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource LineEdge}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="9" />
+    <Setter Property="Padding" Value="8,1" />
+  </Style>
+  <Style Selector="Border.chip.accent">
+    <Setter Property="Background" Value="{DynamicResource AccentSoft}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource AccentSoft}" />
+  </Style>
+  <Style Selector="Border.chip.accent > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource AccentOnSoft}" />
+  </Style>
+  <Style Selector="Border.chip.good">
+    <Setter Property="BorderBrush" Value="{DynamicResource StatusGood}" />
+  </Style>
+  <Style Selector="Border.chip.good > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource StatusGood}" />
+  </Style>
+  <Style Selector="Border.chip.error">
+    <Setter Property="BorderBrush" Value="{DynamicResource StatusError}" />
+  </Style>
+  <Style Selector="Border.chip.error > TextBlock">
+    <Setter Property="Foreground" Value="{DynamicResource StatusError}" />
+  </Style>
+</Styles>

@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Current-user-only live-control IPC server and discovery client for frame-scrub.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FrameScrub.Core\FrameScrub.Core.csproj" />
+  </ItemGroup>
+</Project>

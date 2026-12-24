@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>Pure immutable state, keymap, sampling/crop/downsample math, and live-control protocol for frame-scrub.</Description>
+  </PropertyGroup>
+</Project>

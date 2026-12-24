@@ -1,0 +1,46 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
+    <FrameFlowVersion>0.20.0-local.1</FrameFlowVersion>
+    <FrameFlowNativeRuntimeVersion>0.11.0</FrameFlowNativeRuntimeVersion>
+    <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Avalonia -->
+    <PackageVersion Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="$(AvaloniaVersion)" />
+
+    <!-- FrameFlow (packed locally from frame-flow until a release includes frame-step APIs) -->
+    <PackageVersion Include="FrameFlow.Audio" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Audio.OpenAL" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Avalonia" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Decoding" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Encoding" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Graph" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Media" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Native" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Playback" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Player" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Video" Version="$(FrameFlowVersion)" />
+    <PackageVersion Include="FrameFlow.Native.Runtime" Version="$(FrameFlowNativeRuntimeVersion)" />
+
+    <!-- Rendering / Imaging -->
+    <PackageVersion Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+
+    <!-- Logging -->
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+
+    <!-- Testing -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageVersion Include="CsCheck" Version="5.0.2" />
+  </ItemGroup>
+</Project>

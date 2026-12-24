@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>frame-scrub</AssemblyName>
+    <Description>Agent-controllable CLI for frame-scrub live windows and headless video sampling.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FrameScrub.Core\FrameScrub.Core.csproj" />
+    <ProjectReference Include="..\FrameScrub.Media\FrameScrub.Media.csproj" />
+    <ProjectReference Include="..\FrameScrub.Control\FrameScrub.Control.csproj" />
+  </ItemGroup>
+</Project>

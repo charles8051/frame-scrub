@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <Description>FrameFlow-backed video probing, frame extraction, cropping, downsampling, and contact-sheet generation for frame-scrub.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FrameScrub.Core\FrameScrub.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="FrameFlow.Media" />
+    <PackageReference Include="FrameFlow.Native" />
+    <PackageReference Include="FrameFlow.Native.Runtime" />
+    <PackageReference Include="FrameFlow.Decoding" />
+    <PackageReference Include="FrameFlow.Video" />
+    <PackageReference Include="FrameFlow.Playback" />
+    <PackageReference Include="FrameFlow.Player" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+</Project>

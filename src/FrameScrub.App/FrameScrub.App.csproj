@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>FrameScrub.App</AssemblyName>
+    <Description>Frame-accurate desktop video scrubber built on FrameFlow and Avalonia.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\FrameScrub.Core\FrameScrub.Core.csproj" />
+    <ProjectReference Include="..\FrameScrub.Theme\FrameScrub.Theme.csproj" />
+    <ProjectReference Include="..\FrameScrub.Media\FrameScrub.Media.csproj" />
+    <ProjectReference Include="..\FrameScrub.Control\FrameScrub.Control.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Skia" />
+    <PackageReference Include="FrameFlow.Avalonia" />
+    <PackageReference Include="FrameFlow.Audio.OpenAL" />
+    <PackageReference Include="FrameFlow.Native.Runtime" />
+    <PackageReference Include="FrameFlow.Player" />
+    <PackageReference Include="FrameFlow.Playback" />
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+</Project>

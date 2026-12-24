@@ -1,0 +1,80 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    Central colour and metric tokens for frame-scrub.
+    Every colour across windows, controls, and custom canvas renderers is resolved from this
+    dictionary via DynamicResource so Dark and Light variants stay consistent.
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="SurfaceWorkspace" Color="#131519" />
+      <SolidColorBrush x:Key="SurfaceTitleBar" Color="#181B21" />
+      <SolidColorBrush x:Key="SurfaceToolbar" Color="#20242B" />
+      <SolidColorBrush x:Key="SurfaceChrome" Color="#1C1F26" />
+      <SolidColorBrush x:Key="SurfacePanel" Color="#23272F" />
+      <SolidColorBrush x:Key="SurfaceField" Color="#1A1D23" />
+      <SolidColorBrush x:Key="SurfaceEditorGroup" Color="#2A2F38" />
+      <SolidColorBrush x:Key="SurfaceViewport" Color="#0C0E12" />
+      <SolidColorBrush x:Key="OverlayScrim" Color="#99000000" />
+      <SolidColorBrush x:Key="OverlayGuide" Color="#80FFFFFF" />
+      <SolidColorBrush x:Key="LineEdge" Color="#3A404C" />
+      <SolidColorBrush x:Key="LineHairline" Color="#30353F" />
+      <SolidColorBrush x:Key="TextPrimary" Color="#E4E7EC" />
+      <SolidColorBrush x:Key="TextMuted" Color="#98A1AF" />
+      <SolidColorBrush x:Key="TextDim" Color="#5F6775" />
+      <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentDefault" Color="#4F8EF0" />
+      <SolidColorBrush x:Key="AccentSoft" Color="#26426C" />
+      <SolidColorBrush x:Key="AccentOnSoft" Color="#D8E7FF" />
+      <SolidColorBrush x:Key="StatusError" Color="#D93A4A" />
+      <SolidColorBrush x:Key="StatusGood" Color="#5DBB84" />
+      <SolidColorBrush x:Key="StatusCaution" Color="#F59384" />
+      <SolidColorBrush x:Key="RangeFill" Color="#404F8EF0" />
+      <SolidColorBrush x:Key="RangeMarker" Color="#5DBB84" />
+      <Color x:Key="AccentColor">#4F8EF0</Color>
+      <BoxShadows x:Key="CardShadow">0 2 10 0 #40000000</BoxShadows>
+    </ResourceDictionary>
+
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="SurfaceWorkspace" Color="#E6E4DF" />
+      <SolidColorBrush x:Key="SurfaceTitleBar" Color="#E9E7E2" />
+      <SolidColorBrush x:Key="SurfaceToolbar" Color="#F3F1EC" />
+      <SolidColorBrush x:Key="SurfaceChrome" Color="#EDEBE6" />
+      <SolidColorBrush x:Key="SurfacePanel" Color="#F8F7F4" />
+      <SolidColorBrush x:Key="SurfaceField" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="SurfaceEditorGroup" Color="#E6E3DD" />
+      <SolidColorBrush x:Key="SurfaceViewport" Color="#1B1D22" />
+      <SolidColorBrush x:Key="OverlayScrim" Color="#88000000" />
+      <SolidColorBrush x:Key="OverlayGuide" Color="#90FFFFFF" />
+      <SolidColorBrush x:Key="LineEdge" Color="#CFCBC3" />
+      <SolidColorBrush x:Key="LineHairline" Color="#E3E0D9" />
+      <SolidColorBrush x:Key="TextPrimary" Color="#23211E" />
+      <SolidColorBrush x:Key="TextMuted" Color="#5F5A53" />
+      <SolidColorBrush x:Key="TextDim" Color="#8D877E" />
+      <SolidColorBrush x:Key="TextOnAccent" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="AccentDefault" Color="#2F6BD8" />
+      <SolidColorBrush x:Key="AccentSoft" Color="#DCE6FA" />
+      <SolidColorBrush x:Key="AccentOnSoft" Color="#1E4CA3" />
+      <SolidColorBrush x:Key="StatusError" Color="#C42B3B" />
+      <SolidColorBrush x:Key="StatusGood" Color="#2E9A5E" />
+      <SolidColorBrush x:Key="StatusCaution" Color="#E5674F" />
+      <SolidColorBrush x:Key="RangeFill" Color="#332F6BD8" />
+      <SolidColorBrush x:Key="RangeMarker" Color="#2E9A5E" />
+      <Color x:Key="AccentColor">#2F6BD8</Color>
+      <BoxShadows x:Key="CardShadow">0 2 10 0 #26000000</BoxShadows>
+    </ResourceDictionary>
+
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- Compact metrics: 24 px rows with 6 px gap, radius 3 controls, radius 10 floating cards. -->
+  <x:Double x:Key="RowHeight">24</x:Double>
+  <x:Double x:Key="FontSizeBase">13</x:Double>
+  <x:Double x:Key="FontSizeCaption">12</x:Double>
+  <x:Double x:Key="FontSizeTitle">16</x:Double>
+  <CornerRadius x:Key="RadiusControl">3</CornerRadius>
+  <CornerRadius x:Key="RadiusChip">5</CornerRadius>
+  <CornerRadius x:Key="RadiusCard">10</CornerRadius>
+  <FontFamily x:Key="UiFont">Bahnschrift, Inter</FontFamily>
+  <FontFamily x:Key="MonoFont">Cascadia Mono, Consolas, Menlo, monospace</FontFamily>
+</ResourceDictionary>

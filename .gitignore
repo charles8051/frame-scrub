@@ -1,0 +1,38 @@
+## Build outputs
+[Bb]in/
+[Oo]bj/
+
+## User-specific files
+*.user
+*.user.*
+*.local.*
+*.rsuser
+*.suo
+*.userosscache
+*.sln.docstates
+
+## IDE settings
+.vs/
+.vscode/
+.idea/
+
+## Test and coverage outputs
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+## Logs and renders
+*.log
+logs/
+renders/
+
+## NuGet / local package feeds
+*.nupkg
+*.snupkg
+packages/
+.local-nuget/
+
+## OS files
+.DS_Store
+Thumbs.db

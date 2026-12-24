@@ -31,7 +31,6 @@ renders/
 *.nupkg
 *.snupkg
 packages/
-.local-nuget/
 
 ## OS files
 .DS_Store

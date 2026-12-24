@@ -11,15 +11,11 @@ Frame-accurate desktop video scrubber and agent-controllable frame sampler built
 - `src/FrameScrub.App` — Avalonia desktop scrubber using `FrameFlowPlayer`, `AvaloniaVideoSink`, `FrameFlowVideoView`, `OpenAlAudioSink`, `SeekToFrameAsync`, and `StepAsync`, with an interactive crop overlay and In/Out scrub timeline.
 - `src/FrameScrub.Cli` — `frame-scrub` command-line tool for driving live windows or running headless probes, snapshots, frame sequences, and contact sheets.
 
-## Prerequisites & Local FrameFlow Feed
+## Prerequisites
 
-FrameFlow's `SeekToFrameAsync` and `StepAsync` APIs are not yet in a published nuget.org release. Until a release containing those APIs ships, pack a local checkout of `frame-flow` into `.local-nuget/` (gitignored):
+- .NET 10 SDK.
 
-```powershell
-./scripts/pack-local-frameflow.ps1 -FrameFlowDir <path-to-frame-flow>
-```
-
-The script packs the required FrameFlow assemblies (version `0.20.0-local.1`, targeting Avalonia `12.*`) into `.local-nuget/`, which `nuget.config` resolves ahead of nuget.org. `FrameFlow.Native.Runtime` (`0.11.0`) is restored from nuget.org and ships the FFmpeg native libraries.
+All dependencies, including `FrameFlow` `0.20.0-alpha.1` and `FrameFlow.Native.Runtime` (FFmpeg native libraries), restore directly from nuget.org.
 
 ## Build & Test
 

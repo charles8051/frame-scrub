@@ -2,8 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <AvaloniaVersion>12.2.2</AvaloniaVersion>
-    <FrameFlowVersion>0.20.0-local.1</FrameFlowVersion>
-    <FrameFlowNativeRuntimeVersion>0.11.0</FrameFlowNativeRuntimeVersion>
+    <FrameFlowVersion>0.20.0-alpha.1</FrameFlowVersion>
     <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
   </PropertyGroup>
 
@@ -16,7 +15,7 @@
     <PackageVersion Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
     <PackageVersion Include="Avalonia.Headless.XUnit" Version="$(AvaloniaVersion)" />
 
-    <!-- FrameFlow (packed locally from frame-flow until a release includes frame-step APIs) -->
+    <!-- FrameFlow (all packages from nuget.org) -->
     <PackageVersion Include="FrameFlow.Audio" Version="$(FrameFlowVersion)" />
     <PackageVersion Include="FrameFlow.Audio.OpenAL" Version="$(FrameFlowVersion)" />
     <PackageVersion Include="FrameFlow.Avalonia" Version="$(FrameFlowVersion)" />
@@ -28,7 +27,7 @@
     <PackageVersion Include="FrameFlow.Playback" Version="$(FrameFlowVersion)" />
     <PackageVersion Include="FrameFlow.Player" Version="$(FrameFlowVersion)" />
     <PackageVersion Include="FrameFlow.Video" Version="$(FrameFlowVersion)" />
-    <PackageVersion Include="FrameFlow.Native.Runtime" Version="$(FrameFlowNativeRuntimeVersion)" />
+    <PackageVersion Include="FrameFlow.Native.Runtime" Version="$(FrameFlowVersion)" />
 
     <!-- Rendering / Imaging -->
     <PackageVersion Include="SkiaSharp" Version="$(SkiaSharpVersion)" />

@@ -1,5 +1,5 @@
 // Copyright 2026 Charles Lee
-// SPDX-License-Identifier: PolyForm-Small-Business-1.0.0
+// SPDX-License-Identifier: AGPL-3.0-only
 
 using System.Globalization;
 using System.Text.Json;
@@ -505,6 +505,8 @@ internal static class Program
 
             Metadata command:
               probe --file <video> [--json]
+
+            License: AGPL-3.0-only (https://github.com/charles8051/frame-scrub)
             """);
     }
 }

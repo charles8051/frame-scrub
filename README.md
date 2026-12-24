@@ -91,4 +91,4 @@ frame-scrub sample --dir <dir> [--from <t>] [--to <t>]
 
 ## License
 
-PolyForm Small Business License 1.0.0. See [LICENSE.md](LICENSE.md).
+Copyright 2026 Charles Lee. Licensed under the [GNU Affero General Public License, version 3 only](LICENSE.md) (`AGPL-3.0-only`).

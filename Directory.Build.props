@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <Authors>Charles Lee</Authors>
     <Copyright>Copyright 2026 Charles Lee</Copyright>
-    <PackageLicenseExpression>PolyForm-Small-Business-1.0.0</PackageLicenseExpression>
+    <PackageLicenseExpression>AGPL-3.0-only</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/charles8051/frame-scrub</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <MSBuildEnableWorkloadResolver>false</MSBuildEnableWorkloadResolver>

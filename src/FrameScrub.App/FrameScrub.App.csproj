@@ -11,6 +11,9 @@
     <ProjectReference Include="..\FrameScrub.Control\FrameScrub.Control.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="FrameScrub.App.Tests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Skia" />

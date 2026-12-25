@@ -45,7 +45,7 @@ public static class ScrubReducer
                     RangeOut = null,
                     Crop = null,
                     CropMode = false,
-                    IsSeeking = false,
+                    Moves = MoveQueue.Empty,
                     StatusMessage = $"Loaded {v.Width}x{v.Height} @ {v.FrameRate:0.###} fps",
                 });
             }
@@ -61,7 +61,7 @@ public static class ScrubReducer
                     RangeOut = null,
                     Crop = null,
                     CropMode = false,
-                    IsSeeking = false,
+                    Moves = MoveQueue.Empty,
                     StatusMessage = "No video loaded",
                 });
 
@@ -69,7 +69,7 @@ public static class ScrubReducer
                 return ScrubStepResult.Stay(state with
                 {
                     PlayState = ScrubPlayState.Error,
-                    IsSeeking = false,
+                    Moves = MoveQueue.Empty,
                     StatusMessage = failed.Message,
                 });
 
@@ -77,7 +77,7 @@ public static class ScrubReducer
                 if (!state.HasVideo)
                     return ScrubStepResult.Stay(state with { StatusMessage = "No video loaded" });
                 return ScrubStepResult.Emit(
-                    state with { PlayState = ScrubPlayState.Playing, IsSeeking = false, StatusMessage = "Playing" },
+                    state with { PlayState = ScrubPlayState.Playing, Moves = MoveQueue.Empty, StatusMessage = "Playing" },
                     new ScrubEffect.Play());
 
             case ScrubInput.Pause:
@@ -97,7 +97,7 @@ public static class ScrubReducer
                         new ScrubEffect.Pause());
                 }
                 return ScrubStepResult.Emit(
-                    state with { PlayState = ScrubPlayState.Playing, IsSeeking = false, StatusMessage = "Playing" },
+                    state with { PlayState = ScrubPlayState.Playing, Moves = MoveQueue.Empty, StatusMessage = "Playing" },
                     new ScrubEffect.Play());
 
             case ScrubInput.Seek seek:
@@ -106,88 +106,88 @@ public static class ScrubReducer
                     return ScrubStepResult.Stay(state with { StatusMessage = "No video loaded" });
 
                 var target = ClampPosition(seek.Position, state.Video!.Duration);
-                long seq = seek.Seq > 0 ? seek.Seq : state.LastRequestSeq + 1;
-                var nextState = state with
-                {
-                    Position = target,
-                    CurrentFrameIndex = TimeFormat.EstimateFrameIndex(target, state.Video.FrameRate),
-                    IsSeeking = true,
-                    LastRequestSeq = Math.Max(state.LastRequestSeq, seq),
-                    PlayState = seek.PauseFirst ? ScrubPlayState.Paused : state.PlayState,
-                    StatusMessage = $"Seeking {TimeFormat.FormatCompact(target)}",
-                };
-
-                if (seek.PauseFirst && state.PlayState == ScrubPlayState.Playing)
-                    return ScrubStepResult.Emit(nextState, new ScrubEffect.Pause(), new ScrubEffect.SeekToFrame(target, seq));
-                return ScrubStepResult.Emit(nextState, new ScrubEffect.SeekToFrame(target, seq));
+                return StartMove(
+                    state with
+                    {
+                        Position = target,
+                        CurrentFrameIndex = TimeFormat.FrameIndexAt(target, state.Video.FrameRate),
+                        Moves = state.PendingMoves.Seek(target),
+                        PlayState = seek.PauseFirst ? ScrubPlayState.Paused : state.PlayState,
+                        StatusMessage = $"Seeking {TimeFormat.FormatCompact(target)}",
+                    },
+                    pauseFirst: seek.PauseFirst && state.PlayState == ScrubPlayState.Playing);
             }
 
-            case ScrubInput.SeekLanded landed:
-            {
-                if (!state.HasVideo)
+            // When the player had kept the last frame of a drag, a Play has to decode first. One plain seek to
+            // the same place readies it.
+            case ScrubInput.EndScrub end:
+                if (!state.HasVideo || state.PlayState == ScrubPlayState.Playing)
                     return ScrubStepResult.Stay(state);
-                if (landed.Seq > 0 && landed.Seq < state.LastRequestSeq)
-                    return ScrubStepResult.Stay(state);
-
-                var clamped = ClampPosition(landed.Position, state.Video!.Duration);
-                long? frameIdx = landed.FrameIndex ?? TimeFormat.EstimateFrameIndex(clamped, state.Video.FrameRate);
-                var status = landed.Outcome switch
+                return StartMove(state with
                 {
-                    "Shown" => frameIdx is { } fi
-                        ? $"{TimeFormat.FormatCompact(clamped)} (f{fi})"
-                        : TimeFormat.FormatCompact(clamped),
-                    "NoFrame" => $"Boundary ({TimeFormat.FormatCompact(clamped)})",
-                    _ => landed.Outcome,
-                };
-                return ScrubStepResult.Stay(state with
-                {
-                    Position = clamped,
-                    CurrentFrameIndex = frameIdx,
-                    IsSeeking = false,
-                    LastRequestSeq = Math.Max(state.LastRequestSeq, landed.Seq),
-                    StatusMessage = status,
+                    Moves = state.PendingMoves.Settle(ClampPosition(end.Position, state.Video!.Duration)),
                 });
-            }
 
             case ScrubInput.StepFrames step:
-            {
                 if (!state.HasVideo)
                     return ScrubStepResult.Stay(state with { StatusMessage = "No video loaded" });
                 if (step.Delta == 0)
                     return ScrubStepResult.Stay(state);
+                return StartMove(
+                    state with
+                    {
+                        Moves = state.PendingMoves.Step(step.Delta),
+                        PlayState = state.PlayState == ScrubPlayState.Playing ? ScrubPlayState.Paused : state.PlayState,
+                        StatusMessage = step.Delta > 0 ? $"Step +{step.Delta}f" : $"Step {step.Delta}f",
+                    },
+                    pauseFirst: state.PlayState == ScrubPlayState.Playing);
 
-                long seq = state.LastRequestSeq + 1;
-                var nextState = state with
-                {
-                    IsSeeking = true,
-                    LastRequestSeq = seq,
-                    PlayState = state.PlayState == ScrubPlayState.Playing ? ScrubPlayState.Paused : state.PlayState,
-                    StatusMessage = step.Delta > 0 ? $"Step +{step.Delta}f" : $"Step {step.Delta}f",
-                };
+            case ScrubInput.MoveEnded ended:
+            {
+                var moves = state.PendingMoves;
+                if (state.Video is not { } video || moves.Current is null || ended.Seq != moves.CurrentSeq)
+                    return ScrubStepResult.Stay(state);
 
-                if (state.PlayState == ScrubPlayState.Playing)
-                    return ScrubStepResult.Emit(nextState, new ScrubEffect.Pause(), new ScrubEffect.StepFrame(step.Delta, seq));
-                return ScrubStepResult.Emit(nextState, new ScrubEffect.StepFrame(step.Delta, seq));
+                var next = state with { Moves = moves.End(ended.Outcome, ended.KeptFrame) };
+
+                // The position is already that of the seek that waits.
+                if (moves.Target is null && moves.Current is not Move.Settle)
+                    next = Landed(next, video, ended);
+                return StartMove(next);
             }
+
+            case ScrubInput.MoveFailed failed:
+                if (state.PendingMoves.Current is null || failed.Seq != state.PendingMoves.CurrentSeq)
+                    return ScrubStepResult.Stay(state);
+                return ScrubStepResult.Stay(state with { Moves = MoveQueue.Empty, StatusMessage = failed.Message });
+
+            case ScrubInput.RetryMove:
+                return state.PendingMoves.Held
+                    ? StartMove(state with { Moves = state.PendingMoves.Retry() })
+                    : ScrubStepResult.Stay(state);
+
+            case ScrubInput.FrameOnScreen shown:
+                if (!state.HasVideo || state.IsSeeking || state.PlayState == ScrubPlayState.Playing)
+                    return ScrubStepResult.Stay(state);
+                return ScrubStepResult.Stay(AtFrame(state, state.Video!, shown.Position));
 
             case ScrubInput.PositionUpdated pos:
             {
-                if (!state.HasVideo)
+                if (!state.HasVideo || state.IsSeeking)
                     return ScrubStepResult.Stay(state);
                 var clamped = ClampPosition(pos.Position, state.Video!.Duration);
                 return ScrubStepResult.Stay(state with
                 {
                     Position = clamped,
-                    CurrentFrameIndex = TimeFormat.EstimateFrameIndex(clamped, state.Video.FrameRate),
+                    CurrentFrameIndex = TimeFormat.FrameIndexAt(clamped, state.Video.FrameRate),
                 });
             }
 
             case ScrubInput.PlayStateChanged changed:
-                return ScrubStepResult.Stay(state with
-                {
-                    PlayState = changed.PlayState,
-                    IsSeeking = changed.PlayState == ScrubPlayState.Playing ? false : state.IsSeeking,
-                });
+                // A move pauses the player first, and until that is done the player says it plays.
+                if (changed.PlayState == ScrubPlayState.Playing && state.IsSeeking)
+                    return ScrubStepResult.Stay(state);
+                return ScrubStepResult.Stay(state with { PlayState = changed.PlayState });
 
             case ScrubInput.ToggleMute:
             {
@@ -440,6 +440,62 @@ public static class ScrubReducer
             default:
                 return ScrubStepResult.Stay(state);
         }
+    }
+
+    /// <summary>Sends the next move that waits, when none is under way.</summary>
+    private static ScrubStepResult StartMove(ScrubState state, bool pauseFirst = false)
+    {
+        long seq = state.LastRequestSeq + 1;
+        var (moves, started) = state.PendingMoves.Start(seq);
+        var next = state with { Moves = moves, LastRequestSeq = started is null ? state.LastRequestSeq : seq };
+
+        var effects = ImmutableArray.CreateBuilder<ScrubEffect>();
+        if (pauseFirst)
+            effects.Add(new ScrubEffect.Pause());
+        switch (started)
+        {
+            case Move.Seek seek:
+                effects.Add(new ScrubEffect.SeekToFrame(seek.Position, seq));
+                break;
+            case Move.Step step:
+                effects.Add(new ScrubEffect.StepFrame(step.Direction, seq));
+                break;
+            case Move.Settle settle:
+                effects.Add(new ScrubEffect.SettleAt(settle.Position, seq));
+                break;
+        }
+        return new ScrubStepResult(next, effects.ToImmutable());
+    }
+
+    private static ScrubState Landed(ScrubState state, VideoInfo video, ScrubInput.MoveEnded ended)
+    {
+        switch (ended.Outcome)
+        {
+            case MoveOutcome.Shown when ended.Position is { } position:
+            {
+                var at = AtFrame(state, video, position);
+                return at with
+                {
+                    StatusMessage = at.CurrentFrameIndex is { } frame
+                        ? $"{TimeFormat.FormatCompact(at.Position)} (f{frame})"
+                        : TimeFormat.FormatCompact(at.Position),
+                };
+            }
+            case MoveOutcome.NoFrame:
+                return state with { StatusMessage = $"Boundary ({TimeFormat.FormatCompact(state.Position)})" };
+            default:
+                return state;
+        }
+    }
+
+    private static ScrubState AtFrame(ScrubState state, VideoInfo video, TimeSpan frameTime)
+    {
+        var position = ClampPosition(frameTime, video.Duration);
+        return state with
+        {
+            Position = position,
+            CurrentFrameIndex = TimeFormat.EstimateFrameIndex(position, video.FrameRate),
+        };
     }
 
     /// <summary>Clamps a timestamp to <c>[0, duration]</c> (if duration is positive).</summary>

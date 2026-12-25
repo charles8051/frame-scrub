@@ -7,7 +7,8 @@
         Width="1920" Height="1080"
         MinWidth="1024" MinHeight="640"
         ExtendClientAreaToDecorationsHint="True"
-        ExtendClientAreaTitleBarHeightHint="36">
+        ExtendClientAreaTitleBarHeightHint="36"
+        WindowDrawnDecorations.TitleBarDecorations="MinimizeButton,MaximizeButton,CloseButton,FullScreenButton">
   <!-- Compact frame-scrub shell: title bar, toolbar, video stage + timeline, floating inspector card, status bar. -->
   <Grid RowDefinitions="36,42,*,26">
 

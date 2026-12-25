@@ -19,9 +19,25 @@ public abstract record ScrubInput
     public sealed record Play : ScrubInput;
     public sealed record Pause : ScrubInput;
     public sealed record TogglePlayPause : ScrubInput;
-    public sealed record Seek(TimeSpan Position, long Seq = 0, bool PauseFirst = false) : ScrubInput;
-    public sealed record SeekLanded(TimeSpan Position, long? FrameIndex, long Seq = 0, string Outcome = "Shown") : ScrubInput;
+    public sealed record Seek(TimeSpan Position, bool PauseFirst = false) : ScrubInput;
+
+    /// <summary>A drag on the timeline was let go at this position.</summary>
+    public sealed record EndScrub(TimeSpan Position) : ScrubInput;
     public sealed record StepFrames(int Delta) : ScrubInput;
+
+    /// <summary>
+    /// The move numbered <paramref name="Seq"/> ended. <paramref name="Position"/> is the time of the frame
+    /// it showed, or null when it showed none. <paramref name="KeptFrame"/> says that the player had kept that
+    /// frame and did not decode it again.
+    /// </summary>
+    public sealed record MoveEnded(long Seq, MoveOutcome Outcome, TimeSpan? Position = null, bool KeptFrame = false) : ScrubInput;
+    public sealed record MoveFailed(long Seq, string Message) : ScrubInput;
+
+    /// <summary>Try again what the player was too busy for.</summary>
+    public sealed record RetryMove : ScrubInput;
+
+    /// <summary>The player is not playing, and this is the time of the frame on screen.</summary>
+    public sealed record FrameOnScreen(TimeSpan Position) : ScrubInput;
     public sealed record PositionUpdated(TimeSpan Position) : ScrubInput;
     public sealed record PlayStateChanged(ScrubPlayState PlayState) : ScrubInput;
     public sealed record ToggleMute : ScrubInput;

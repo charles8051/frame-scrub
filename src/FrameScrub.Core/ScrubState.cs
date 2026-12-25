@@ -62,11 +62,11 @@ public sealed record ScrubState(
     bool ModalOpen = false,
     bool Muted = false,
     ScrubThemeMode Theme = ScrubThemeMode.Dark,
-    bool IsSeeking = false,
     bool IsExporting = false,
     string StatusMessage = "No video loaded",
     string? LastExportPath = null,
-    long LastRequestSeq = 0)
+    long LastRequestSeq = 0,
+    MoveQueue? Moves = null)
 {
     public static ScrubState Initial { get; } = new(
         Sampling: new SamplingSpec(SamplingMode.Fps, 1.0),
@@ -75,6 +75,12 @@ public sealed record ScrubState(
     public SamplingSpec EffectiveSampling => Sampling ?? new SamplingSpec(SamplingMode.Fps, 1.0);
     public ContactSheetSpec EffectiveSheet => Sheet ?? new ContactSheetSpec();
     public bool HasVideo => Video is not null;
+
+    /// <summary>What the player still has to show.</summary>
+    public MoveQueue PendingMoves => Moves ?? MoveQueue.Empty;
+
+    /// <summary>Whether the frame that was asked for is still to come.</summary>
+    public bool IsSeeking => !PendingMoves.IsIdle;
     public TimeSpan EffectiveRangeStart => RangeIn ?? TimeSpan.Zero;
     public TimeSpan EffectiveRangeEnd => RangeOut ?? (Video?.Duration ?? TimeSpan.Zero);
 

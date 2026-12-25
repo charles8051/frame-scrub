@@ -323,7 +323,35 @@ public static class TimeFormat
         return false;
     }
 
-    /// <summary>Estimates the 0-based frame index for a timestamp and FPS.</summary>
+    /// <summary>
+    /// The middle of a frame's time on screen. A seek shows the last frame at or before its target, and a
+    /// frame's own time is rounded in the file, so a seek to that time can show the frame before.
+    /// </summary>
+    public static TimeSpan MiddleOfFrame(long frame, double fps) => TimeSpan.FromSeconds((frame + 0.5) / fps);
+
+    /// <summary>
+    /// The frame a seek to this position shows. Containers round frame times, down to a millisecond in some,
+    /// so a position just short of a frame counts as that frame.
+    /// </summary>
+    public static long? FrameIndexAt(TimeSpan position, double fps)
+    {
+        if (fps <= 0 || !double.IsFinite(fps))
+            return null;
+        return position <= TimeSpan.Zero ? 0 : (long)Math.Floor(position.TotalSeconds * fps + 0.05);
+    }
+
+    /// <summary>
+    /// The time to read out for a player that has stopped playing: that of the frame on screen. The picture can
+    /// trail the clock by some tenths of a second when decoding is slow. When it is further off, the video has
+    /// ended before the sound, and the position is used.
+    /// </summary>
+    public static TimeSpan StoppedAt(TimeSpan position, TimeSpan? onScreen, double fps)
+    {
+        double tolerance = Math.Max(1, fps > 0 && double.IsFinite(fps) ? 1.5 / fps : 0);
+        return onScreen is { } frame && Math.Abs((frame - position).TotalSeconds) <= tolerance ? frame : position;
+    }
+
+    /// <summary>Estimates the 0-based index of a frame from its own timestamp and FPS.</summary>
     public static long? EstimateFrameIndex(TimeSpan pts, double fps)
     {
         if (fps <= 0 || !double.IsFinite(fps))

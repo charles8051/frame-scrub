@@ -71,8 +71,10 @@ public static class ControlHandler
                 TimeSpan target;
                 if (seek.TimeSpec is not null)
                 {
-                    if (!TimeFormat.TryParseTimeSpec(seek.TimeSpec, state.Video!.FrameRate, out target, out _))
+                    if (!TimeFormat.TryParseTimeSpec(seek.TimeSpec, state.Video!.FrameRate, out target, out long? frame))
                         return Error(ControlErrors.RequestInvalid, $"Invalid time specification '{seek.TimeSpec}'.");
+                    if (frame is { } index)
+                        target = TimeFormat.MiddleOfFrame(index, state.Video.FrameRate);
                 }
                 else if (seek.Seconds is { } sec && double.IsFinite(sec) && sec >= 0)
                 {

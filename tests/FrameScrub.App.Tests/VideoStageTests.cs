@@ -113,16 +113,14 @@ public sealed class VideoStageTests
     }
 
     [AvaloniaFact]
-    public async Task AVideoOpenedOverOneThatIsStillWaitingEndsThatWait()
+    public async Task AWaitThatIsCancelledDoesNotRuleOutTheGpuView()
     {
         var rig = new Rig();
         await rig.Stage.PrepareAsync();
-        var first = rig.Stage.ReachesScreenAsync();
-        await rig.Stage.PrepareAsync();
-        var second = rig.Stage.ReachesScreenAsync();
-        rig.Gpu.Show(TimeSpan.Zero);
-        Assert.True(await second);
-        Assert.True(await first);
+        using var stop = new CancellationTokenSource();
+        var reaches = rig.Stage.ReachesScreenAsync(stop.Token);
+        stop.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reaches);
         await rig.Stage.DropRuledOutViewAsync();
         Assert.False(rig.Gpu.Disposed);
         await rig.Stage.DisposeAsync();

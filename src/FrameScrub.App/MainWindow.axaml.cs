@@ -39,6 +39,9 @@ public partial class MainWindow : Window
     private readonly List<TaskCompletionSource<ControlResponse>> _moveWaiters = [];
     private readonly VideoStage _stage;
 
+    /// <summary>Opens, and the close at the end. They share the player and the view, so one runs at a time.</summary>
+    private readonly NewestJob _opens = new();
+
     /// <summary>The Play and Pause commands, one after the other. A move waits for the last of them.</summary>
     private Task _transport = Task.CompletedTask;
 
@@ -187,8 +190,8 @@ public partial class MainWindow : Window
 
         if (!string.IsNullOrWhiteSpace(_launchOptions.VideoPath))
         {
-            await OpenVideoAsync(_launchOptions.VideoPath);
-            if (!string.IsNullOrWhiteSpace(_launchOptions.SeekSpec) && _state.Video is { } v)
+            var opened = await OpenVideoAsync(_launchOptions.VideoPath);
+            if (opened == OpenOutcome.Opened && !string.IsNullOrWhiteSpace(_launchOptions.SeekSpec) && _state.Video is { } v)
             {
                 if (TimeFormat.TryParseTimeSpec(_launchOptions.SeekSpec, v.FrameRate, out var ts, out long? frame))
                     Dispatch(new ScrubInput.Seek(frame is { } f ? TimeFormat.MiddleOfFrame(f, v.FrameRate) : ts));
@@ -205,8 +208,11 @@ public partial class MainWindow : Window
         if (_controlServer is not null)
             await _controlServer.DisposeAsync();
 
-        await DisposePlayerAsync();
-        await _stage.DisposeAsync();
+        await _opens.RunAsync(async _ =>
+        {
+            await DisposePlayerAsync();
+            await _stage.DisposeAsync();
+        });
         _loggers.Dispose();
     }
 
@@ -404,19 +410,36 @@ public partial class MainWindow : Window
             await OpenVideoAsync(path);
     }
 
-    private async Task OpenVideoAsync(string path)
+    private enum OpenOutcome
     {
+        Opened,
+        Failed,
+
+        /// <summary>Another video was asked for meanwhile, or the window is closing.</summary>
+        Replaced,
+    }
+
+    /// <summary>Opens a video in place of the one that is open or still opening.</summary>
+    private async Task<OpenOutcome> OpenVideoAsync(string path)
+    {
+        if (_closing)
+            return OpenOutcome.Replaced;
         try
         {
             string fullPath = Path.GetFullPath(path);
-            await DisposePlayerAsync();
-            var info = await VideoProbeService.ProbeAsync(fullPath);
-            if (!await ShowAsync(fullPath, info))
-                await ShowAsync(fullPath, info);
+            bool newest = await _opens.RunAsync(async ct =>
+            {
+                await DisposePlayerAsync();
+                var info = await VideoProbeService.ProbeAsync(fullPath, ct);
+                if (!await ShowAsync(fullPath, info, ct))
+                    await ShowAsync(fullPath, info, ct);
+            });
+            return newest ? OpenOutcome.Opened : OpenOutcome.Replaced;
         }
         catch (Exception ex)
         {
             Dispatch(new ScrubInput.VideoFailed($"Open failed: {ex.Message}"));
+            return OpenOutcome.Failed;
         }
     }
 
@@ -424,11 +447,12 @@ public partial class MainWindow : Window
     /// Opens a video at its first frame. False when its view turned out not to show anything and the video has to
     /// be opened again.
     /// </summary>
-    private async Task<bool> ShowAsync(string fullPath, VideoInfo info)
+    private async Task<bool> ShowAsync(string fullPath, VideoInfo info, CancellationToken ct)
     {
         await DisposePlayerAsync();
         await _stage.DropRuledOutViewAsync();
         var surface = await _stage.PrepareAsync();
+        ct.ThrowIfCancellationRequested();
         _audioSink = new OpenAlAudioSink { Muted = _state.Muted };
 
         var player = await FrameFlowPlayer
@@ -437,15 +461,16 @@ public partial class MainWindow : Window
             .WithVideoSurface(surface, _loggers)
             .WithAudioSink(_audioSink)
             .WithLogger(_loggers)
-            .BuildPlayerAsync();
+            .BuildPlayerAsync(ct);
 
         player.Muted = _state.Muted;
         _player = player;
+        ct.ThrowIfCancellationRequested();
         LogOpened(fullPath, info.Width, info.Height, info.FrameRate);
 
         Dispatch(new ScrubInput.VideoLoaded(info));
-        var first = await MoveAndWaitAsync(new ScrubInput.Seek(TimeSpan.Zero));
-        return first is not ControlResponse.FrameLandedOk { Outcome: nameof(MoveOutcome.Shown) } || await _stage.ReachesScreenAsync() || !ReferenceEquals(_player, player);
+        var first = await MoveAndWaitAsync(new ScrubInput.Seek(TimeSpan.Zero)).WaitAsync(ct);
+        return first is not ControlResponse.FrameLandedOk { Outcome: nameof(MoveOutcome.Shown) } || await _stage.ReachesScreenAsync(ct);
     }
 
     private async Task DisposePlayerAsync()
@@ -598,10 +623,13 @@ public partial class MainWindow : Window
                     return imm.Response;
 
                 case ControlPlan.OpenVideo open:
-                    await OpenVideoAsync(open.FilePath);
-                    return _state.Video is { } v
-                        ? new ControlResponse.OpenOk(VideoInfoDto.FromInfo(v))
-                        : ControlResponse.Error.Of(ControlErrors.RequestFailed, _state.StatusMessage);
+                    return await OpenVideoAsync(open.FilePath) switch
+                    {
+                        OpenOutcome.Opened when _state.Video is { } v => new ControlResponse.OpenOk(VideoInfoDto.FromInfo(v)),
+                        OpenOutcome.Replaced when _closing => ControlResponse.Error.Of(ControlErrors.WindowClosed, "Window is closing."),
+                        OpenOutcome.Replaced => ControlResponse.Error.Of(ControlErrors.OpenReplaced, "Another video was opened instead."),
+                        _ => ControlResponse.Error.Of(ControlErrors.RequestFailed, _state.StatusMessage),
+                    };
 
                 case ControlPlan.DispatchInput dispatch:
                     if (dispatch.WaitForLanding)

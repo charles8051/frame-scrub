@@ -28,6 +28,7 @@ public static class ControlErrors
     public const string WindowNotFound = "window.not-found";
     public const string WindowAmbiguous = "window.ambiguous";
     public const string NoVideo = "video.none";
+    public const string OpenReplaced = "video.open-replaced";
     public const string RecordMalformed = "record.malformed";
     public const string RecordVersion = "record.version";
     public const string RecordEndpoint = "record.endpoint";

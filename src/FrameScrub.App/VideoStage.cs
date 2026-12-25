@@ -64,8 +64,6 @@ internal sealed partial class VideoStage : IAsyncDisposable
             LogView(_onGpu ? "GPU" : "CPU");
         }
         Interlocked.Exchange(ref _onScreenTicks, -1);
-        // A video opened over one that is still waiting ends that wait, which would find nothing.
-        _firstFrame.TrySetResult();
         _firstFrame = NewSignal();
         return _surface;
     }
@@ -75,14 +73,14 @@ internal sealed partial class VideoStage : IAsyncDisposable
     /// to the screen, as when the decoder and the window are on different graphics cards. The next
     /// <see cref="PrepareAsync"/> then gives the CPU view. The player has to be disposed before that.
     /// </summary>
-    public async Task<bool> ReachesScreenAsync()
+    public async Task<bool> ReachesScreenAsync(CancellationToken ct = default)
     {
         // Nothing is drawn for a minimised window, which says nothing about the view.
         if (!_onGpu || TopLevel.GetTopLevel(_host) is not Window { WindowState: not WindowState.Minimized })
             return true;
         try
         {
-            await _firstFrame.Task.WaitAsync(FirstFrameLimit, _time);
+            await _firstFrame.Task.WaitAsync(FirstFrameLimit, _time, ct);
             return true;
         }
         catch (TimeoutException)

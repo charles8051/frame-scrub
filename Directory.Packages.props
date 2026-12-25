@@ -2,7 +2,7 @@
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <AvaloniaVersion>12.2.2</AvaloniaVersion>
-    <FrameFlowVersion>0.20.0-alpha.1</FrameFlowVersion>
+    <FrameFlowVersion>0.20.0</FrameFlowVersion>
     <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
   </PropertyGroup>
 

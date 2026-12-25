@@ -19,6 +19,8 @@ using FrameScrub.Control;
 using FrameScrub.Core;
 using FrameScrub.Core.Control;
 using FrameScrub.Media;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FrameScrub.App;
 
@@ -32,8 +34,19 @@ public partial class MainWindow : Window
     private ScrubState _state = ScrubState.Initial;
     private IMediaPlayer? _player;
     private OpenAlAudioSink? _audioSink;
-    private bool _seekInFlight;
-    private TimeSpan? _queuedSeek;
+    private readonly ILoggerFactory _loggers = NullLoggerFactory.Instance;
+    private readonly ILogger _log;
+    private readonly List<TaskCompletionSource<ControlResponse>> _moveWaiters = [];
+    private AvaloniaVideoSink? _sink;
+
+    /// <summary>The Play and Pause commands, one after the other. A move waits for the last of them.</summary>
+    private Task _transport = Task.CompletedTask;
+
+    /// <summary>Ticks of the frame on screen, or -1. The presenter writes it, on whichever thread it uses.</summary>
+    private long _onScreenTicks = -1;
+
+    /// <summary>The video has played since the last move, so once it stops the frame on screen gives the readout.</summary>
+    private bool _hasPlayed;
     private bool _closing;
 
     public ScrubState CurrentState => _state;
@@ -50,6 +63,20 @@ public partial class MainWindow : Window
 
         InitializeComponent();
         WireEvents();
+
+        if (_launchOptions.LogFile is { Length: > 0 } logFile)
+        {
+            try
+            {
+                var file = new FileLog(logFile);
+                _loggers = LoggerFactory.Create(b => b.SetMinimumLevel(LogLevel.Information).AddProvider(file));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                _state = _state with { StatusMessage = $"No log: {ex.Message}" };
+            }
+        }
+        _log = _loggers.CreateLogger<MainWindow>();
 
         if (_launchOptions.Muted)
             _state = _state with { Muted = true };
@@ -139,7 +166,8 @@ public partial class MainWindow : Window
         ChkBurnTimestamps.IsCheckedChanged += (_, _) => ApplySheetFromInputs();
 
         CropOverlayControl.CropChanged += (_, rect) => Dispatch(new ScrubInput.SetCropRect(rect));
-        TimelineControl.SeekRequested += (_, ts) => QueueScrubSeek(ts);
+        TimelineControl.SeekRequested += (_, ts) => Dispatch(new ScrubInput.Seek(ts, PauseFirst: true));
+        TimelineControl.ScrubEnded += (_, ts) => Dispatch(new ScrubInput.EndScrub(ts));
 
         foreach (var box in new[]
         {
@@ -164,8 +192,8 @@ public partial class MainWindow : Window
             await OpenVideoAsync(_launchOptions.VideoPath);
             if (!string.IsNullOrWhiteSpace(_launchOptions.SeekSpec) && _state.Video is { } v)
             {
-                if (TimeFormat.TryParseTimeSpec(_launchOptions.SeekSpec, v.FrameRate, out var ts, out _))
-                    await SeekAndWaitAsync(ts);
+                if (TimeFormat.TryParseTimeSpec(_launchOptions.SeekSpec, v.FrameRate, out var ts, out long? frame))
+                    Dispatch(new ScrubInput.Seek(frame is { } f ? TimeFormat.MiddleOfFrame(f, v.FrameRate) : ts));
             }
         }
     }
@@ -174,12 +202,14 @@ public partial class MainWindow : Window
     {
         _closing = true;
         _pollTimer.Stop();
+        AnswerWaiters(ControlResponse.Error.Of(ControlErrors.WindowClosed, "Window is closing."));
 
         if (_controlServer is not null)
             await _controlServer.DisposeAsync();
 
         await DisposePlayerAsync();
         await VideoView.DisposeAsync();
+        _loggers.Dispose();
     }
 
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -230,13 +260,68 @@ public partial class MainWindow : Window
 
     private void Dispatch(ScrubInput input)
     {
-        var result = ScrubReducer.Step(_state, input);
+        var before = _state;
+        var result = ScrubReducer.Step(before, input);
         _state = result.State;
         ApplyStateToUi();
+        if (_state.PlayState != before.PlayState)
+            LogPlayState(_state.PlayState, _state.Position);
         _controlServer?.UpdateRecord(_state.Video?.FilePath, _state.PlayState.ToString().ToLowerInvariant());
 
         foreach (var effect in result.Effects)
             _ = ExecuteEffectAsync(effect);
+
+        switch (input)
+        {
+            case ScrubInput.MoveFailed failed:
+                LogMoveFailed(failed.Message);
+                if (!_state.IsSeeking)
+                    AnswerWaiters(ControlResponse.Error.Of(ControlErrors.RequestFailed, failed.Message));
+                break;
+            case ScrubInput.VideoFailed failed:
+                LogOpenFailed(failed.Message);
+                break;
+            case ScrubInput.MoveEnded ended when !_state.IsSeeking:
+                AnswerWaiters(Landed(ended.Outcome));
+                break;
+        }
+
+        // Play and a newly opened video drop the moves that waited.
+        if (before.IsSeeking && !_state.IsSeeking)
+            AnswerWaiters(Landed(MoveOutcome.Superseded));
+    }
+
+    private ControlResponse.FrameLandedOk Landed(MoveOutcome outcome) => new(
+        outcome.ToString(),
+        _state.Position.TotalSeconds,
+        TimeFormat.FormatTimecode(_state.Position),
+        _state.CurrentFrameIndex,
+        _state.PlayState.ToString().ToLowerInvariant());
+
+    private void AnswerWaiters(ControlResponse response)
+    {
+        var waiters = _moveWaiters.ToArray();
+        _moveWaiters.Clear();
+        foreach (var waiter in waiters)
+            waiter.TrySetResult(response);
+    }
+
+    /// <summary>Makes a move and waits for the last one that is owed, which can be a later one.</summary>
+    private async Task<ControlResponse> MoveAndWaitAsync(ScrubInput input)
+    {
+        if (_player is null || _state.Video is null)
+            return ControlResponse.Error.Of(ControlErrors.NoVideo, "No video loaded.");
+
+        // A seek takes the place of what waits.
+        if (input is ScrubInput.Seek)
+            AnswerWaiters(Landed(MoveOutcome.Superseded));
+
+        var waiter = new TaskCompletionSource<ControlResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _moveWaiters.Add(waiter);
+        Dispatch(input);
+        if (!_state.IsSeeking)
+            AnswerWaiters(Landed(MoveOutcome.Shown));
+        return await waiter.Task;
     }
 
     private async Task ExecuteEffectAsync(ScrubEffect effect)
@@ -252,18 +337,24 @@ public partial class MainWindow : Window
                     await OpenVideoAsync(open.FilePath);
                     break;
                 case ScrubEffect.Play:
-                    if (_player is not null)
-                        await _player.PlayAsync();
+                    _hasPlayed = true;
+                    await SendTransport(p => p.PlayAsync());
                     break;
                 case ScrubEffect.Pause:
-                    if (_player is not null)
-                        await _player.PauseAsync();
+                    await SendTransport(p => p.PauseAsync());
+                    ReadFrameOnScreen();
                     break;
                 case ScrubEffect.SeekToFrame seek:
-                    await SeekAndWaitAsync(seek.Position, seek.Seq);
+                    await MoveAsync(seek.Seq, async p => await EndedAsync(seek.Seq, p, p.SeekToFrameAsync(seek.Position)));
                     break;
                 case ScrubEffect.StepFrame step:
-                    await StepAndWaitAsync(step.Delta, step.Seq);
+                    await MoveAsync(step.Seq, async p => await EndedAsync(step.Seq, p, p.StepAsync(
+                        step.Direction > 0 ? StepDirection.Forward : StepDirection.Backward)));
+                    break;
+                case ScrubEffect.SettleAt settle:
+                    await MoveAsync(settle.Seq, async p => await p.SeekAsync(settle.Position) is { IsSuccess: false } failed
+                        ? new ScrubInput.MoveFailed(settle.Seq, failed.Error?.Message ?? "Seek failed.")
+                        : new ScrubInput.MoveEnded(settle.Seq, MoveOutcome.Shown));
                     break;
                 case ScrubEffect.SetMuted muted:
                     if (_player is not null)
@@ -321,6 +412,7 @@ public partial class MainWindow : Window
         {
             string fullPath = Path.GetFullPath(path);
             await DisposePlayerAsync();
+            WatchFramesOnScreen(VideoView.EnsureSink());
 
             var info = await VideoProbeService.ProbeAsync(fullPath);
             _audioSink = new OpenAlAudioSink { Muted = _state.Muted };
@@ -330,13 +422,15 @@ public partial class MainWindow : Window
                 .WithMedia(fullPath)
                 .WithAvaloniaVideoView(VideoView)
                 .WithAudioSink(_audioSink)
+                .WithLogger(_loggers)
                 .BuildPlayerAsync();
 
             player.Muted = _state.Muted;
             _player = player;
+            LogOpened(fullPath, info.Width, info.Height, info.FrameRate);
 
             Dispatch(new ScrubInput.VideoLoaded(info));
-            await SeekAndWaitAsync(TimeSpan.Zero);
+            await MoveAndWaitAsync(new ScrubInput.Seek(TimeSpan.Zero));
         }
         catch (Exception ex)
         {
@@ -360,90 +454,94 @@ public partial class MainWindow : Window
         }
     }
 
-    private void QueueScrubSeek(TimeSpan target)
+    private Task SendTransport<T>(Func<IMediaPlayer, Task<T>> command)
     {
-        if (_player is null || _state.Video is null)
-            return;
+        return _transport = After(_transport);
 
-        _queuedSeek = target;
-        if (!_seekInFlight)
-            _ = DrainScrubQueueAsync();
+        async Task After(Task previous)
+        {
+            await previous.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            if (_player is { } player)
+                await command(player);
+        }
     }
 
-    private async Task DrainScrubQueueAsync()
+    /// <summary>
+    /// Has the player make a move, once it has stopped playing, and reports how it ended. It always reports,
+    /// or the moves that wait would never be sent.
+    /// </summary>
+    private async Task MoveAsync(long seq, Func<IMediaPlayer, Task<ScrubInput>> move)
     {
-        _seekInFlight = true;
+        ScrubInput ended;
         try
         {
-            while (_queuedSeek is { } target && !_closing)
+            _hasPlayed = false;
+            await _transport.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+
+            // Play or another video has been asked for meanwhile.
+            if (seq != _state.PendingMoves.CurrentSeq)
+                return;
+            if (_player is not { } player)
             {
-                _queuedSeek = null;
-                await SeekAndWaitAsync(target);
+                ended = new ScrubInput.MoveFailed(seq, "No video loaded.");
+            }
+            else
+            {
+                if (player.State == PlaybackState.Playing)
+                    await player.PauseAsync();
+                ended = await move(player);
             }
         }
-        finally
+        catch (Exception ex)
         {
-            _seekInFlight = false;
+            ended = new ScrubInput.MoveFailed(seq, ex.Message);
         }
+        Dispatch(ended);
     }
 
-    private async Task<ControlResponse> SeekAndWaitAsync(TimeSpan target, long seq = 0)
+    private static async Task<ScrubInput> EndedAsync(long seq, IMediaPlayer player, Task<Result<FrameLanding>> move)
     {
-        if (_player is null || _state.Video is null)
-            return ControlResponse.Error.Of(ControlErrors.NoVideo, "No video loaded.");
-
-        if (_player.State == PlaybackState.Playing)
-            await _player.PauseAsync();
-
-        var result = await _player.SeekToFrameAsync(target);
+        // No other move runs meanwhile, so a new hit is this one's.
+        long hits = KeptFramesShown(player);
+        var result = await move;
         if (!result.IsSuccess)
-            return ControlResponse.Error.Of(ControlErrors.RequestFailed, result.Error?.Message ?? "Seek failed.");
-
+            return new ScrubInput.MoveFailed(seq, result.Error?.Message ?? "The frame could not be shown.");
         var landing = result.Value;
-        var pos = landing.Outcome == FrameLandingOutcome.Shown ? landing.PresentationTime : target;
-        long? frameIdx = TimeFormat.EstimateFrameIndex(pos, _state.Video.FrameRate);
-        Dispatch(new ScrubInput.SeekLanded(pos, frameIdx, seq, landing.Outcome.ToString()));
-
-        return new ControlResponse.FrameLandedOk(
-            landing.Outcome.ToString(),
-            pos.TotalSeconds,
-            TimeFormat.FormatTimecode(pos),
-            frameIdx,
-            _state.PlayState.ToString().ToLowerInvariant());
+        return landing.Outcome switch
+        {
+            FrameLandingOutcome.Shown => new ScrubInput.MoveEnded(
+                seq, MoveOutcome.Shown, landing.PresentationTime, KeptFrame: KeptFramesShown(player) > hits),
+            FrameLandingOutcome.NoFrame => new ScrubInput.MoveEnded(seq, MoveOutcome.NoFrame),
+            FrameLandingOutcome.Busy => new ScrubInput.MoveEnded(seq, MoveOutcome.Busy),
+            _ => new ScrubInput.MoveEnded(seq, MoveOutcome.Superseded),
+        };
     }
 
-    private async Task<ControlResponse> StepAndWaitAsync(int delta, long seq = 0)
+    private static long KeptFramesShown(IMediaPlayer player) => player.GetDiagnostics().Pipeline.PausedFrameCache.Hits;
+
+    private void WatchFramesOnScreen(AvaloniaVideoSink sink)
     {
-        if (_player is null || _state.Video is null)
-            return ControlResponse.Error.Of(ControlErrors.NoVideo, "No video loaded.");
+        Interlocked.Exchange(ref _onScreenTicks, -1);
+        if (ReferenceEquals(sink, _sink))
+            return;
+        if (_sink is not null)
+            _sink.FramePresented -= OnFramePresented;
+        _sink = sink;
+        sink.FramePresented += OnFramePresented;
+    }
 
-        if (_player.State == PlaybackState.Playing)
-            await _player.PauseAsync();
+    private void OnFramePresented(object? sender, FramePresentedInfo frame) =>
+        Interlocked.Exchange(ref _onScreenTicks, frame.PresentationTime.Ticks);
 
-        var direction = delta >= 0 ? StepDirection.Forward : StepDirection.Backward;
-        int steps = Math.Abs(delta);
-        FrameLanding last = default;
-
-        for (int i = 0; i < steps; i++)
-        {
-            var res = await _player.StepAsync(direction);
-            if (!res.IsSuccess)
-                return ControlResponse.Error.Of(ControlErrors.RequestFailed, res.Error?.Message ?? "Step failed.");
-            last = res.Value;
-            if (last.Outcome != FrameLandingOutcome.Shown)
-                break;
-        }
-
-        var pos = last.Outcome == FrameLandingOutcome.Shown ? last.PresentationTime : _player.Position;
-        long? frameIdx = TimeFormat.EstimateFrameIndex(pos, _state.Video.FrameRate);
-        Dispatch(new ScrubInput.SeekLanded(pos, frameIdx, seq, last.Outcome.ToString()));
-
-        return new ControlResponse.FrameLandedOk(
-            last.Outcome.ToString(),
-            pos.TotalSeconds,
-            TimeFormat.FormatTimecode(pos),
-            frameIdx,
-            _state.PlayState.ToString().ToLowerInvariant());
+    /// <summary>Once playback has stopped, takes the readout from the picture, which can be a few frames off the clock.</summary>
+    private void ReadFrameOnScreen()
+    {
+        if (!_hasPlayed || _state.Video is not { } video || _player is not { State: PlaybackState.Paused or PlaybackState.Ended } player)
+            return;
+        long ticks = Interlocked.Read(ref _onScreenTicks);
+        var at = TimeFormat.StoppedAt(player.Position, ticks < 0 ? null : TimeSpan.FromTicks(ticks), video.FrameRate);
+        if (at != _state.Position)
+            Dispatch(new ScrubInput.FrameOnScreen(at));
     }
 
     private void PollTransport()
@@ -465,7 +563,24 @@ public partial class MainWindow : Window
 
         if (_player.State == PlaybackState.Playing)
             Dispatch(new ScrubInput.PositionUpdated(_player.Position));
+
+        // A frame can reach the screen just after the pause has been carried out.
+        ReadFrameOnScreen();
+        if (_state.PendingMoves.Held)
+            Dispatch(new ScrubInput.RetryMove());
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Opened {Path} ({Width}x{Height}, {FrameRate} fps)")]
+    private partial void LogOpened(string path, int width, int height, double frameRate);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "{Reason}")]
+    private partial void LogOpenFailed(string reason);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{PlayState} at {Position}")]
+    private partial void LogPlayState(ScrubPlayState playState, TimeSpan position);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A seek or step failed: {Reason}")]
+    private partial void LogMoveFailed(string reason);
 
     private void DispatchLargeStep(int sign)
     {
@@ -494,10 +609,8 @@ public partial class MainWindow : Window
                         : ControlResponse.Error.Of(ControlErrors.RequestFailed, _state.StatusMessage);
 
                 case ControlPlan.DispatchInput dispatch:
-                    if (dispatch.Input is ScrubInput.Seek s)
-                        return await SeekAndWaitAsync(s.Position);
-                    if (dispatch.Input is ScrubInput.StepFrames sf)
-                        return await StepAndWaitAsync(sf.Delta);
+                    if (dispatch.WaitForLanding)
+                        return await MoveAndWaitAsync(dispatch.Input);
                     Dispatch(dispatch.Input);
                     return new ControlResponse.StateOk(
                         _state.StatusMessage,

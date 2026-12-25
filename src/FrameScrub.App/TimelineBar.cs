@@ -10,8 +10,8 @@ namespace FrameScrub.App;
 
 /// <summary>
 /// Compact custom scrub bar displaying the In/Out range band and playhead marker.
-/// Raises <see cref="SeekRequested"/> on pointer press/drag so the shell can await
-/// <c>SeekToFrameAsync</c> before sending the next drag target.
+/// Raises <see cref="SeekRequested"/> on a press and on every new target of a drag, and
+/// <see cref="ScrubEnded"/> when a drag is let go.
 /// </summary>
 public sealed class TimelineBar : global::Avalonia.Controls.Control
 {
@@ -20,8 +20,11 @@ public sealed class TimelineBar : global::Avalonia.Controls.Control
     private TimeSpan? _rangeIn;
     private TimeSpan? _rangeOut;
     private bool _dragging;
+    private bool _moved;
+    private TimeSpan _target;
 
     public event EventHandler<TimeSpan>? SeekRequested;
+    public event EventHandler<TimeSpan>? ScrubEnded;
 
     public TimelineBar()
     {
@@ -92,8 +95,10 @@ public sealed class TimelineBar : global::Avalonia.Controls.Control
         if (_duration <= TimeSpan.Zero)
             return;
         _dragging = true;
+        _moved = false;
         e.Pointer.Capture(this);
-        EmitSeek(e.GetPosition(this).X);
+        _target = TargetAt(e.GetPosition(this).X);
+        SeekRequested?.Invoke(this, _target);
         e.Handled = true;
     }
 
@@ -102,7 +107,13 @@ public sealed class TimelineBar : global::Avalonia.Controls.Control
         base.OnPointerMoved(e);
         if (!_dragging || _duration <= TimeSpan.Zero)
             return;
-        EmitSeek(e.GetPosition(this).X);
+        var target = TargetAt(e.GetPosition(this).X);
+        if (target != _target)
+        {
+            _target = target;
+            _moved = true;
+            SeekRequested?.Invoke(this, target);
+        }
         e.Handled = true;
     }
 
@@ -111,18 +122,33 @@ public sealed class TimelineBar : global::Avalonia.Controls.Control
         base.OnPointerReleased(e);
         if (_dragging)
         {
-            _dragging = false;
+            EndDrag();
             e.Pointer.Capture(null);
             e.Handled = true;
         }
     }
 
-    private void EmitSeek(double x)
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        EndDrag();
+    }
+
+    private void EndDrag()
+    {
+        if (!_dragging)
+            return;
+        _dragging = false;
+        if (_moved)
+            ScrubEnded?.Invoke(this, _target);
+    }
+
+    private TimeSpan TargetAt(double x)
     {
         double padX = 6;
         double trackW = Math.Max(1, Bounds.Width - padX * 2);
         double frac = Math.Clamp((x - padX) / trackW, 0, 1);
-        SeekRequested?.Invoke(this, TimeSpan.FromSeconds(_duration.TotalSeconds * frac));
+        return TimeSpan.FromSeconds(_duration.TotalSeconds * frac);
     }
 
     private IBrush ResolveBrush(string key, IBrush fallback)

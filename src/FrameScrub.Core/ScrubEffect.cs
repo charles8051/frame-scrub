@@ -13,7 +13,10 @@ public abstract record ScrubEffect
     public sealed record Play : ScrubEffect;
     public sealed record Pause : ScrubEffect;
     public sealed record SeekToFrame(TimeSpan Position, long Seq) : ScrubEffect;
-    public sealed record StepFrame(int Delta, long Seq) : ScrubEffect;
+    public sealed record StepFrame(int Direction, long Seq) : ScrubEffect;
+
+    /// <summary>Seek to the frame on screen in the way that readies a Play from it.</summary>
+    public sealed record SettleAt(TimeSpan Position, long Seq) : ScrubEffect;
     public sealed record SetMuted(bool Muted) : ScrubEffect;
     public sealed record SetTheme(ScrubThemeMode Theme) : ScrubEffect;
     public sealed record SaveSnapshot(string? OutPath, string Format, int Quality) : ScrubEffect;

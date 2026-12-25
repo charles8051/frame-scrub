@@ -73,6 +73,6 @@ public sealed class ControlProtocolTests
         var seek = ControlHandler.Plan(loaded, new ControlRequest.Seek(TimeSpec: "f30"), 42, 1);
         var dispatch = Assert.IsType<ControlPlan.DispatchInput>(seek);
         Assert.True(dispatch.WaitForLanding);
-        Assert.Equal(TimeSpan.FromSeconds(1), Assert.IsType<ScrubInput.Seek>(dispatch.Input).Position);
+        Assert.Equal(TimeFormat.MiddleOfFrame(30, SampleVideo.FrameRate), Assert.IsType<ScrubInput.Seek>(dispatch.Input).Position);
     }
 }

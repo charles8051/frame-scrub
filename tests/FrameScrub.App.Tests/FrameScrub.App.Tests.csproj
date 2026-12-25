@@ -14,6 +14,7 @@
     <PackageReference Include="Avalonia.Headless.XUnit" />
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="FrameFlow.Encoding" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
     <PackageReference Include="FrameFlow.Native.Runtime" />
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />

@@ -156,18 +156,18 @@ public static class Keymap
         ScrubCommand.Snapshot => new ScrubInput.RequestSnapshot(),
         ScrubCommand.ExportContactSheet => new ScrubInput.RequestContactSheetExport(),
         ScrubCommand.ToggleMute => new ScrubInput.ToggleMute(),
-        ScrubCommand.SeekStart => new ScrubInput.Seek(TimeSpan.Zero),
-        ScrubCommand.SeekEnd => state.Video is { } v ? new ScrubInput.Seek(v.Duration) : null,
+        ScrubCommand.SeekStart => new ScrubInput.Seek(TimeSpan.Zero, PauseFirst: true),
+        ScrubCommand.SeekEnd => state.Video is { } v ? new ScrubInput.Seek(v.Duration, PauseFirst: true) : null,
         ScrubCommand.ToggleHelp => new ScrubInput.SetHelpVisible(!state.HelpVisible),
         _ => null,
     };
 
     private static ScrubInput BuildLargeStep(ScrubState state, int sign)
     {
-        if (state.Video is { FrameRate: > 0 } v)
+        if (state is { Video: { FrameRate: > 0 } v, CurrentFrameIndex: { } frame })
         {
-            var delta = TimeSpan.FromSeconds(10.0 / v.FrameRate) * sign;
-            return new ScrubInput.Seek(state.Position + delta, PauseFirst: true);
+            long target = Math.Max(0, frame + state.PendingMoves.StepsOwed + 10 * sign);
+            return new ScrubInput.Seek(TimeFormat.MiddleOfFrame(target, v.FrameRate), PauseFirst: true);
         }
         return new ScrubInput.Seek(state.Position + TimeSpan.FromMilliseconds(500 * sign), PauseFirst: true);
     }

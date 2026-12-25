@@ -41,15 +41,18 @@ public sealed class ScrubReducerTests
         Assert.Equal(2, res.Effects.Length);
         Assert.IsType<ScrubEffect.Pause>(res.Effects[0]);
         var step = Assert.IsType<ScrubEffect.StepFrame>(res.Effects[1]);
-        Assert.Equal(1, step.Delta);
+        Assert.Equal(1, step.Direction);
     }
 
     [Fact]
-    public void SeekLandedIgnoresStaleSequence()
+    public void AMoveThatEndsOutOfDateIsIgnored()
     {
         var loaded = ScrubReducer.Step(ScrubState.Initial, new ScrubInput.VideoLoaded(SampleVideo)).State;
-        var sought = ScrubReducer.Step(loaded, new ScrubInput.Seek(TimeSpan.FromSeconds(4), Seq: 5)).State;
-        var stale = ScrubReducer.Step(sought, new ScrubInput.SeekLanded(TimeSpan.FromSeconds(1), 30, Seq: 3)).State;
+        var first = ScrubReducer.Step(loaded, new ScrubInput.Seek(TimeSpan.FromSeconds(1))).State;
+        var played = ScrubReducer.Step(first, new ScrubInput.Play()).State;
+        var sought = ScrubReducer.Step(played, new ScrubInput.Seek(TimeSpan.FromSeconds(4), PauseFirst: true)).State;
+        var stale = ScrubReducer.Step(
+            sought, new ScrubInput.MoveEnded(first.LastRequestSeq, MoveOutcome.Shown, TimeSpan.FromSeconds(1))).State;
 
         Assert.Equal(TimeSpan.FromSeconds(4), stale.Position);
         Assert.True(stale.IsSeeking);

@@ -37,13 +37,10 @@ public partial class MainWindow : Window
     private readonly ILoggerFactory _loggers = NullLoggerFactory.Instance;
     private readonly ILogger _log;
     private readonly List<TaskCompletionSource<ControlResponse>> _moveWaiters = [];
-    private AvaloniaVideoSink? _sink;
+    private readonly VideoStage _stage;
 
     /// <summary>The Play and Pause commands, one after the other. A move waits for the last of them.</summary>
     private Task _transport = Task.CompletedTask;
-
-    /// <summary>Ticks of the frame on screen, or -1. The presenter writes it, on whichever thread it uses.</summary>
-    private long _onScreenTicks = -1;
 
     /// <summary>The video has played since the last move, so once it stops the frame on screen gives the readout.</summary>
     private bool _hasPlayed;
@@ -77,6 +74,7 @@ public partial class MainWindow : Window
             }
         }
         _log = _loggers.CreateLogger<MainWindow>();
+        _stage = new VideoStage(VideoHost, _loggers, _launchOptions.CpuView);
 
         if (_launchOptions.Muted)
             _state = _state with { Muted = true };
@@ -208,7 +206,7 @@ public partial class MainWindow : Window
             await _controlServer.DisposeAsync();
 
         await DisposePlayerAsync();
-        await VideoView.DisposeAsync();
+        await _stage.DisposeAsync();
         _loggers.Dispose();
     }
 
@@ -412,30 +410,42 @@ public partial class MainWindow : Window
         {
             string fullPath = Path.GetFullPath(path);
             await DisposePlayerAsync();
-            WatchFramesOnScreen(VideoView.EnsureSink());
-
             var info = await VideoProbeService.ProbeAsync(fullPath);
-            _audioSink = new OpenAlAudioSink { Muted = _state.Muted };
-
-            var player = await FrameFlowPlayer
-                .Create()
-                .WithMedia(fullPath)
-                .WithAvaloniaVideoView(VideoView)
-                .WithAudioSink(_audioSink)
-                .WithLogger(_loggers)
-                .BuildPlayerAsync();
-
-            player.Muted = _state.Muted;
-            _player = player;
-            LogOpened(fullPath, info.Width, info.Height, info.FrameRate);
-
-            Dispatch(new ScrubInput.VideoLoaded(info));
-            await MoveAndWaitAsync(new ScrubInput.Seek(TimeSpan.Zero));
+            if (!await ShowAsync(fullPath, info))
+                await ShowAsync(fullPath, info);
         }
         catch (Exception ex)
         {
             Dispatch(new ScrubInput.VideoFailed($"Open failed: {ex.Message}"));
         }
+    }
+
+    /// <summary>
+    /// Opens a video at its first frame. False when its view turned out not to show anything and the video has to
+    /// be opened again.
+    /// </summary>
+    private async Task<bool> ShowAsync(string fullPath, VideoInfo info)
+    {
+        await DisposePlayerAsync();
+        await _stage.DropRuledOutViewAsync();
+        var surface = await _stage.PrepareAsync();
+        _audioSink = new OpenAlAudioSink { Muted = _state.Muted };
+
+        var player = await FrameFlowPlayer
+            .Create()
+            .WithMedia(fullPath)
+            .WithVideoSurface(surface, _loggers)
+            .WithAudioSink(_audioSink)
+            .WithLogger(_loggers)
+            .BuildPlayerAsync();
+
+        player.Muted = _state.Muted;
+        _player = player;
+        LogOpened(fullPath, info.Width, info.Height, info.FrameRate);
+
+        Dispatch(new ScrubInput.VideoLoaded(info));
+        var first = await MoveAndWaitAsync(new ScrubInput.Seek(TimeSpan.Zero));
+        return first is not ControlResponse.FrameLandedOk { Outcome: nameof(MoveOutcome.Shown) } || await _stage.ReachesScreenAsync() || !ReferenceEquals(_player, player);
     }
 
     private async Task DisposePlayerAsync()
@@ -519,27 +529,12 @@ public partial class MainWindow : Window
 
     private static long KeptFramesShown(IMediaPlayer player) => player.GetDiagnostics().Pipeline.PausedFrameCache.Hits;
 
-    private void WatchFramesOnScreen(AvaloniaVideoSink sink)
-    {
-        Interlocked.Exchange(ref _onScreenTicks, -1);
-        if (ReferenceEquals(sink, _sink))
-            return;
-        if (_sink is not null)
-            _sink.FramePresented -= OnFramePresented;
-        _sink = sink;
-        sink.FramePresented += OnFramePresented;
-    }
-
-    private void OnFramePresented(object? sender, FramePresentedInfo frame) =>
-        Interlocked.Exchange(ref _onScreenTicks, frame.PresentationTime.Ticks);
-
     /// <summary>Once playback has stopped, takes the readout from the picture, which can be a few frames off the clock.</summary>
     private void ReadFrameOnScreen()
     {
         if (!_hasPlayed || _state.Video is not { } video || _player is not { State: PlaybackState.Paused or PlaybackState.Ended } player)
             return;
-        long ticks = Interlocked.Read(ref _onScreenTicks);
-        var at = TimeFormat.StoppedAt(player.Position, ticks < 0 ? null : TimeSpan.FromTicks(ticks), video.FrameRate);
+        var at = TimeFormat.StoppedAt(player.Position, _stage.OnScreen, video.FrameRate);
         if (at != _state.Position)
             Dispatch(new ScrubInput.FrameOnScreen(at));
     }

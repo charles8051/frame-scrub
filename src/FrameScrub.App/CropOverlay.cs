@@ -49,7 +49,14 @@ public sealed class CropOverlay : global::Avalonia.Controls.Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
-        if (_videoWidth <= 0 || _videoHeight <= 0 || _crop is not { } crop)
+        if (_videoWidth <= 0 || _videoHeight <= 0)
+            return;
+
+        // Avalonia sends the pointer only to what is drawn, so the whole picture is drawn over, invisibly.
+        if (_cropMode)
+            context.FillRectangle(Brushes.Transparent, GetFitRect());
+
+        if (_crop is not { } crop)
             return;
 
         if (!_cropMode)

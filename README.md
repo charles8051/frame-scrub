@@ -8,7 +8,7 @@ Frame-accurate desktop video scrubber and agent-controllable frame sampler built
 - `src/FrameScrub.Theme` — Compact dark and light Avalonia theme (`Tokens.axaml`, `Theme.axaml`). All colours live in `Tokens.axaml` and are consumed via `{DynamicResource ...}`.
 - `src/FrameScrub.Media` — Headless video probe, crop/downsample, PNG/JPEG encoding, and contact-sheet compositor backed by `FrameFlow.Decoding`, `FrameFlow.Player` (`FrameFlowPass`), and `SkiaSharp` (no external `ffmpeg` binary required).
 - `src/FrameScrub.Control` — Current-user-only named-pipe (Windows) / 0700 Unix-socket IPC server and discovery client. Honours `FRAMESCRUB_LIVE_DIR`.
-- `src/FrameScrub.App` — Avalonia desktop scrubber using `FrameFlowPlayer`, `AvaloniaVideoSink`, `FrameFlowVideoView`, `OpenAlAudioSink`, `SeekToFrameAsync`, and `StepAsync`, with an interactive crop overlay and In/Out scrub timeline.
+- `src/FrameScrub.App` — Avalonia desktop scrubber using `FrameFlowPlayer`, `CompositionInteropVideoView` (GPU, Windows) or `FrameFlowVideoView` (CPU), `OpenAlAudioSink`, `SeekToFrameAsync`, and `StepAsync`, with an interactive crop overlay and In/Out scrub timeline.
 - `src/FrameScrub.Cli` — `frame-scrub` command-line tool for driving live windows or running headless probes, snapshots, frame sequences, and contact sheets.
 
 ## Prerequisites
@@ -30,8 +30,10 @@ Run test projects sequentially.
 ## Desktop App
 
 ```powershell
-dotnet run --project src/FrameScrub.App -c Release -- [video-path] [--seek <time|fN>] [--muted] [--log-file <path>] [--exit-after <sec>] [--light]
+dotnet run --project src/FrameScrub.App -c Release -- [video-path] [--seek <time|fN>] [--muted] [--log-file <path>] [--exit-after <sec>] [--light] [--cpu-view]
 ```
+
+On Windows the video stays on the GPU. The app falls back to the CPU view when the GPU view cannot be used, and `--cpu-view` picks it from the start.
 
 ### Keyboard Shortcuts
 

@@ -1,6 +1,5 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:ff="clr-namespace:FrameFlow.Avalonia;assembly=FrameFlow.Avalonia"
         xmlns:local="clr-namespace:FrameScrub.App"
         x:Class="FrameScrub.App.MainWindow"
         Title="frame-scrub"
@@ -86,7 +85,7 @@
         <Border Grid.Row="0" Background="{DynamicResource SurfaceViewport}" CornerRadius="8"
                 BorderBrush="{DynamicResource LineHairline}" BorderThickness="1" ClipToBounds="True">
           <Panel>
-            <ff:FrameFlowVideoView x:Name="VideoView" />
+            <Panel x:Name="VideoHost" />
             <local:CropOverlay x:Name="CropOverlayControl" />
             <StackPanel x:Name="EmptyPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
               <TextBlock Text="No video loaded" Classes="title" HorizontalAlignment="Center"

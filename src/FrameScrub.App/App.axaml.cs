@@ -15,7 +15,8 @@ public sealed record AppLaunchOptions(
     bool Muted = false,
     string? LogFile = null,
     double? ExitAfterSeconds = null,
-    bool LightTheme = false);
+    bool LightTheme = false,
+    bool CpuView = false);
 
 public partial class App : Application
 {

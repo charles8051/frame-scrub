@@ -18,6 +18,7 @@
     <PackageReference Include="Avalonia.Desktop" />
     <PackageReference Include="Avalonia.Skia" />
     <PackageReference Include="FrameFlow.Avalonia" />
+    <PackageReference Include="FrameFlow.Avalonia.Windows" />
     <PackageReference Include="FrameFlow.Audio.OpenAL" />
     <PackageReference Include="FrameFlow.Native.Runtime" />
     <PackageReference Include="FrameFlow.Player" />

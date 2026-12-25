@@ -29,6 +29,7 @@ internal static class Program
         string? logFile = null;
         double? exitAfter = null;
         bool light = false;
+        bool cpuView = false;
 
         for (int i = 0; i < args.Length; i++)
         {
@@ -50,6 +51,9 @@ internal static class Program
                 case "--light":
                     light = true;
                     break;
+                case "--cpu-view":
+                    cpuView = true;
+                    break;
                 default:
                     if (!args[i].StartsWith("--", StringComparison.Ordinal) && videoPath is null)
                         videoPath = args[i];
@@ -57,6 +61,6 @@ internal static class Program
             }
         }
 
-        return new AppLaunchOptions(videoPath, seekSpec, muted, logFile, exitAfter, light);
+        return new AppLaunchOptions(videoPath, seekSpec, muted, logFile, exitAfter, light, cpuView);
     }
 }

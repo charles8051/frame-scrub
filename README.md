@@ -15,7 +15,7 @@ Frame-accurate desktop video scrubber and agent-controllable frame sampler built
 
 - .NET 10 SDK.
 
-All dependencies, including `FrameFlow` `0.20.0-alpha.1` and `FrameFlow.Native.Runtime` (FFmpeg native libraries), restore directly from nuget.org.
+All dependencies, including `FrameFlow` `0.20.0` and `FrameFlow.Native.Runtime` (FFmpeg native libraries), restore directly from nuget.org.
 
 ## Build & Test
 
